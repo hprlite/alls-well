@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>How's Everyone · engine check</title>
+<style>
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f6f1e7;color:#1f2a24;font-size:18px}
+  main{max-width:30rem;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+  button{font:inherit;font-weight:700;width:100%;padding:1rem;border:0;border-radius:.9rem;background:#2f7d5b;color:#fff}
+  #out{margin-top:1rem;font-weight:600;white-space:pre-wrap}
+  .small{color:#5a665f;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Engine check</h1>
+  <p class="small">Asks the engine one harmless question, with no sign-in. It should answer "please sign in". Nothing is saved or sent.</p>
+  <button id="go">Ask the engine</button>
+  <p id="out" role="status"></p>
+</main>
+<script>
+document.getElementById('go').addEventListener('click', function () {
+  var out = document.getElementById('out'); out.textContent = 'Asking…';
+  var t0 = Date.now();
+  fetch('https://n8n-ja2h.srv1857775.hstgr.cloud/webhook/checkin-app', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'state', pass: 'none' })
+  }).then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
+    .then(function (x) {
+      var good = x.status === 200 && x.j && x.j.ok === false && x.j.error === 'signin';
+      out.textContent = (good ? 'WORKING. The engine answered "please sign in"' : 'UNEXPECTED answer: ' + x.status + ' ' + JSON.stringify(x.j)) + ' in ' + (Date.now() - t0) + ' ms.';
+    }).catch(function (e) { out.textContent = 'NOT REACHED: ' + e.message; });
+});
+</script>
+</body>
+</html>
