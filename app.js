@@ -142,10 +142,10 @@
 
   // Sign in and out
   var WHY = {
-    name: 'We do not know that name yet. Ask Dave to add you.',
+    name: 'We do not know that name yet. Ask David to add you.',
     short: 'Your sign-in words need to be a little longer (6 letters or more).',
-    words: 'Those are not the sign-in words for that name. Try again, or ask Dave.',
-    locked: 'Too many wrong tries. Ask Dave to unlock your name.'
+    words: 'Those are not the sign-in words for that name. Try again, or ask David.',
+    locked: 'Too many wrong tries. Ask David to unlock your name.'
   };
   function signin() {
     var name = $('siName').value.trim(), words = $('siCode').value.trim();
