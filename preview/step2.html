@@ -93,7 +93,7 @@
 
 <main class="wrap">
   <h1>When someone misses a check-in</h1>
-  <p class="sub">Three steps, in order, and each person sets their own. This box sits folded at the bottom of the app.</p>
+  <p class="sub">Five steps, in order, and each person sets their own. A step that is switched off is skipped, along with its wait. This box sits folded at the bottom of the app.</p>
 
   <details class="set" open>
     <summary>My settings</summary>
@@ -102,42 +102,45 @@
       <input id="em" type="email" value="june@example.com" autocomplete="off">
       <p class="small">Only used for the messages below. The others never see it.</p>
 
-      <p style="font-weight:700;margin:1.2rem 0 .5rem">If I haven't tapped Doing OK…</p>
+      <p style="font-weight:700;margin:1.2rem 0 .5rem">If I haven't tapped Doing OK in
+        <select id="h0" aria-label="How long without a tap before the steps start">
+          <option value="12">12 hours</option><option value="24" selected>24 hours</option>
+          <option value="36">36 hours</option><option value="48">2 days</option>
+        </select></p>
 
       <div class="tier" id="t1">
-        <div class="num">1</div><b>Remind me</b>
-        <label class="sw"><input type="checkbox" checked data-t="1" aria-label="Remind me"><span></span></label>
-        <p class="what">A private email to me, in case I forgot. Nobody else sees it.</p>
-        <div class="when">after
-          <select id="h1" aria-label="How long before the reminder">
-            <option value="12">12 hours</option><option value="24" selected>24 hours</option>
-            <option value="36">36 hours</option><option value="48">2 days</option>
-          </select>
-        </div>
+        <div class="num">1</div><b>Nudge my phone</b>
+        <label class="sw"><input type="checkbox" checked data-t="1" aria-label="Nudge my phone"><span></span></label>
+        <p class="what">A notification on my phone from the app. Nobody else sees it.</p>
+        <div class="when">as soon as the time above is up</div>
       </div>
 
       <div class="tier" id="t2">
-        <div class="num">2</div><b>Tell the group</b>
-        <label class="sw"><input type="checkbox" checked data-t="2" aria-label="Tell the group"><span></span></label>
-        <p class="what">A post in the group, where everyone sees it next time they open the app.</p>
-        <div class="when">
-          <select id="h2" aria-label="How long after the reminder">
-            <option value="1">1 hour</option><option value="3" selected>3 hours</option>
-            <option value="6">6 hours</option><option value="12">12 hours</option>
-          </select> later, if I still haven't
-        </div>
+        <div class="num">2</div><b>Email me</b>
+        <label class="sw"><input type="checkbox" checked data-t="2" aria-label="Email me"><span></span></label>
+        <p class="what">A private email to me, in case I missed the nudge.</p>
+        <div class="when"><select id="h2" aria-label="How long after the step before"><option value="0">right away</option><option value="1" selected>1 hour later</option><option value="3">3 hours later</option><option value="6">6 hours later</option><option value="12">12 hours later</option></select></div>
       </div>
 
       <div class="tier" id="t3">
-        <div class="num">3</div><b>Email the others</b>
-        <label class="sw"><input type="checkbox" checked data-t="3" aria-label="Email the others"><span></span></label>
+        <div class="num">3</div><b>Tell the group</b>
+        <label class="sw"><input type="checkbox" checked data-t="3" aria-label="Tell the group"><span></span></label>
+        <p class="what">A post in the group, where everyone sees it next time they open the app.</p>
+        <div class="when"><select id="h3" aria-label="How long after the step before"><option value="0">right away</option><option value="1">1 hour later</option><option value="3" selected>3 hours later</option><option value="6">6 hours later</option><option value="12">12 hours later</option></select></div>
+      </div>
+
+      <div class="tier" id="t4">
+        <div class="num">4</div><b>Email the others</b>
+        <label class="sw"><input type="checkbox" checked data-t="4" aria-label="Email the others"><span></span></label>
         <p class="what">An email to everyone else in the group, asking someone to check on me.</p>
-        <div class="when">
-          <select id="h3" aria-label="How long after the group post">
-            <option value="1">1 hour</option><option value="3" selected>3 hours</option>
-            <option value="6">6 hours</option><option value="12">12 hours</option>
-          </select> after that
-        </div>
+        <div class="when"><select id="h4" aria-label="How long after the step before"><option value="0">right away</option><option value="1">1 hour later</option><option value="3" selected>3 hours later</option><option value="6">6 hours later</option><option value="12">12 hours later</option></select></div>
+      </div>
+
+      <div class="tier" id="t5">
+        <div class="num">5</div><b>Mark me as Need help</b>
+        <label class="sw"><input type="checkbox" checked data-t="5" aria-label="Mark me as Need help"><span></span></label>
+        <p class="what">The same as if I had tapped the red button: the red banner for everyone, and an email to the others.</p>
+        <div class="when"><select id="h5" aria-label="How long after the step before"><option value="0">right away</option><option value="1">1 hour later</option><option value="3" selected>3 hours later</option><option value="6">6 hours later</option><option value="12">12 hours later</option></select></div>
       </div>
 
       <div class="plan" aria-live="polite">
@@ -147,7 +150,7 @@
       <p class="small">Nothing goes out between 9 pm and 7 am. It waits for morning. Tapping Doing OK at any point stops it all and starts the clock again.</p>
 
       <div class="line">
-        <div><b>I'm away</b><p class="small" style="margin:0">Pause all three until I'm back.</p></div>
+        <div><b>I'm away</b><p class="small" style="margin:0">Pause all five until I'm back.</p></div>
         <label class="sw"><input type="checkbox" id="away" aria-label="I'm away"><span></span></label>
       </div>
       <div id="awayRow" hidden style="margin-top:.6rem">
@@ -163,29 +166,33 @@
 
   <h2>What each one looks like</h2>
 
-  <span class="tag">1 · Only June gets this</span>
+  <span class="tag">1 · On June's phone only</span>
+  <div class="postcard" style="background:#fff"><span class="who">How's Everyone</span><span class="t">now</span>
+    <p>Doing OK, June? One tap lets everyone know.</p></div>
+
+  <span class="tag">2 · Only June gets this</span>
   <div class="mail">
     <div class="hd"><b>Did you forget to check in?</b>From How's Everyone, to June</div>
     <div class="bd"><p>Hi June, you haven't tapped Doing OK since yesterday morning.</p>
       <p>One tap and all is well. Nobody else has been told.</p><span class="btn">Open How's Everyone</span></div>
   </div>
 
-  <span class="tag">2 · In the group</span>
+  <span class="tag">3 · In the group</span>
   <div class="postcard"><span class="who">How's Everyone</span><span class="t">11:10 am</span>
     <p>Nobody has heard from June since yesterday morning. Has anyone talked to her?</p></div>
 
-  <span class="tag">3 · Everyone else gets this</span>
+  <span class="tag">4 · Everyone else gets this</span>
   <div class="mail">
     <div class="hd"><b>Can someone check on June?</b>From How's Everyone, to Dot, Marge, Walt and David</div>
     <div class="bd"><p>June hasn't checked in since yesterday at 8:10 am, and a reminder to her went unanswered.</p>
       <p>Could one of you call or stop by? If you reach her, say so in the group so the others know.</p><span class="btn">Open How's Everyone</span></div>
   </div>
 
-  <span class="tag red">Need help · everyone, right away</span>
+  <span class="tag red">5, or the red button · everyone else</span>
   <div class="mail" style="border:2px solid var(--red)">
     <div class="hd" style="background:var(--red-wash);color:var(--red-deep)"><b style="color:var(--red-deep)">June needs help</b>From How's Everyone, to everyone else</div>
     <div class="bd"><p>June tapped Need help at 2:41 pm. Please call or go to her now.</p>
-      <p>This one goes at any hour, no waiting for morning.</p><span class="btn" style="background:var(--red)">Open How's Everyone</span></div>
+      <p>From the red button this goes at any hour. From step 5 it says instead that June still hasn't answered, and it waits for morning like the other steps.</p><span class="btn" style="background:var(--red)">Open How's Everyone</span></div>
   </div>
 
   <h2>Only David sees this</h2>
@@ -203,7 +210,7 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var on = { 1: true, 2: true, 3: true };
+  var on = { 1: true, 2: true, 3: true, 4: true, 5: true };
   var QUIET_FROM = 21, QUIET_TO = 7;
 
   // Anything due in the quiet hours waits until 7 am.
@@ -222,21 +229,22 @@
     var list = $('plan'); list.textContent = '';
     var base = new Date(); base.setHours(8, 10, 0, 0);
     var at = new Date(base), any = false, away = $('away').checked;
-    var steps = [[1, 'h1', 'A reminder to me'], [2, 'h2', 'A post in the group'], [3, 'h3', 'An email to the others']];
+    var steps = [[1, '', 'A nudge on my phone'], [2, 'h2', 'An email to me'], [3, 'h3', 'A post in the group'], [4, 'h4', 'An email to the others'], [5, 'h5', 'Marked as Need help']];
+    at = new Date(at.getTime() + Number($('h0').value) * 36e5);
     steps.forEach(function (s) {
       document.getElementById('t' + s[0]).classList.toggle('off', !on[s[0]]);
       if (!on[s[0]] || away) return;
-      at = hold(new Date(at.getTime() + Number($(s[1]).value) * 36e5));
+      at = hold(new Date(at.getTime() + (s[1] ? Number($(s[1]).value) : 0) * 36e5));
       var li = document.createElement('li'); li.textContent = s[2] + ', ' + say(at, base);
       list.appendChild(li); any = true;
     });
     $('planHead').textContent = away ? "While I'm away, nothing happens."
-      : any ? 'If my last tap was today at 8:10 am:' : 'All three are off: nothing happens if I miss a check-in.';
+      : any ? 'If my last tap was today at 8:10 am:' : 'All five are off: nothing happens if I miss a check-in.';
   }
   document.querySelectorAll('input[data-t]').forEach(function (box) {
     box.addEventListener('change', function () { on[box.dataset.t] = box.checked; draw(); });
   });
-  ['h1', 'h2', 'h3'].forEach(function (id) { $(id).addEventListener('change', draw); });
+  ['h0', 'h2', 'h3', 'h4', 'h5'].forEach(function (id) { $(id).addEventListener('change', draw); });
   $('away').addEventListener('change', function () { $('awayRow').hidden = !$('away').checked; draw(); });
   $('save').addEventListener('click', function () { $('saved').textContent = 'Saved. (Sample: nothing was saved.)'; });
   var d = new Date(); d.setDate(d.getDate() + 7); $('back').value = d.toISOString().slice(0, 10);
