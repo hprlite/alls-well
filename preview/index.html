@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>All's Well · sample screen</title>
+<title>How's Everyone · sample screen</title>
 <meta name="theme-color" content="#f6f1e7">
 <style>
   :root{
@@ -31,10 +31,10 @@
   .top-in{max-width:31rem;margin:0 auto;padding:.6rem 1rem;display:flex;
     align-items:center;justify-content:space-between;gap:.75rem}
   .brand{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
-    font-size:1.45rem;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:.45rem}
-  .brand svg{width:1.6rem;height:1.6rem;flex:none}
+    font-size:1.2rem;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:.4rem;white-space:nowrap}
+  .brand svg{width:1.5rem;height:1.5rem;flex:none}
   .help{background:var(--red);color:#fff;border:0;border-radius:2rem;font-weight:700;
-    padding:.7rem 1.1rem;min-height:3rem;box-shadow:0 2px 0 var(--red-deep)}
+    padding:.7rem .95rem;min-height:3rem;white-space:nowrap;flex:none;font-size:.95rem;box-shadow:0 2px 0 var(--red-deep)}
   .help.armed{background:#fff;color:var(--red-deep);box-shadow:inset 0 0 0 3px var(--red);
     animation:throb .7s ease-in-out infinite alternate}
   @keyframes throb{to{transform:scale(1.05)}}
@@ -95,7 +95,7 @@
   .feed .when{color:var(--soft);font-size:.8rem;margin-left:.4rem}
   .feed p{margin:.2rem 0 0;font-size:1.05rem}
   .feed li.me{background:var(--green-wash);border-color:#c5dfd0}
-  .feed li.well-note .who::after{content:" · all's well";font-weight:600;color:var(--green-deep)}
+  .feed li.well-note .who::after{content:" · doing OK";font-weight:600;color:var(--green-deep)}
   .feed li.sos{background:var(--red-wash);border:2px solid var(--red);color:var(--red-deep)}
   .feed li.new{animation:drop .35s ease-out}
   @keyframes drop{from{opacity:0;transform:translateY(-.6rem)}}
@@ -125,7 +125,7 @@
   <div class="top-in">
     <div class="brand">
       <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2f7d5b"/><path d="M14 25l7 7 13-15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      All's Well
+      How's Everyone
     </div>
     <button class="help" id="help" type="button">Need help</button>
   </div>
@@ -141,7 +141,7 @@
   <p class="sub" id="sub">One tap lets everyone know you're fine today.</p>
 
   <section class="mine" aria-label="Your check-in">
-    <button class="well" id="well" type="button">All's well<small id="wellSmall">Tap to check in</small></button>
+    <button class="well" id="well" type="button">Doing OK<small id="wellSmall">Tap to check in</small></button>
     <p class="last" id="last">Last check-in: <span>yesterday, 8:10 am</span></p>
     <div class="note" id="note">
       <label for="noteIn">Add a few words for the group? (optional)</label>
@@ -165,7 +165,7 @@
 
 <main class="wrap signin">
   <svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2f7d5b"/><path d="M14 25l7 7 13-15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <h1>All's Well</h1>
+  <h1>How's Everyone</h1>
   <p>A quick hello with the people who look out for you.</p>
   <label for="siName">Your first name</label>
   <input id="siName" placeholder="Dave" autocomplete="off">
@@ -226,7 +226,7 @@
   var well = $('well');
   well.addEventListener('click', function () {
     well.classList.remove('pop'); void well.offsetWidth; well.classList.add('pop', 'done');
-    well.firstChild.nodeValue = "All's well";
+    well.firstChild.nodeValue = "Doing OK";
     $('wellSmall').textContent = 'Checked in ✓';
     $('last').innerHTML = 'Checked in <span>just now. Tap again any time.</span>';
     $('sub').textContent = 'Thanks. Everyone can see you are fine.';
@@ -269,12 +269,11 @@
   help.addEventListener('click', function () {
     if (sosPost) return;
     if (!armed) {
-      armed = true; left = 6; help.classList.add('armed'); help.textContent = 'Tap again · ' + left;
+      armed = true; left = 6; help.classList.add('armed'); help.textContent = 'Tap again';
       $('alertText').textContent = 'Tap the red button once more to alert everyone in the group.';
       $('alertBtn').hidden = true; $('alert').classList.add('on');
       timer = setInterval(function () {
-        left--; if (left <= 0) { disarm(); return; }
-        help.textContent = 'Tap again · ' + left;
+        left--; if (left <= 0) { disarm(); }
       }, 1000);
       return;
     }
