@@ -2,73 +2,188 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>All's Well · test page</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>How's Everyone</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#2f7d5b">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="All's Well">
+<meta name="apple-mobile-web-app-title" content="How's Everyone">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="theme-color" content="#f6f1e7">
 <style>
-  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f1ea;color:#22302a}
-  main{max-width:30rem;margin:0 auto;padding:1.5rem 1.25rem 3rem}
-  h1{font-size:1.6rem;margin:.5rem 0 .25rem}
-  p{line-height:1.5}
-  ul{list-style:none;padding:0;margin:1rem 0}
-  li{background:#fff;border-radius:.75rem;padding:.75rem 1rem;margin:.5rem 0;display:flex;justify-content:space-between;gap:1rem}
-  .yes{color:#2f7d5b;font-weight:700}.no{color:#b3402e;font-weight:700}
-  button{font:inherit;font-weight:700;width:100%;padding:1rem;border:0;border-radius:.9rem;background:#2f7d5b;color:#fff;margin-top:.5rem}
-  #out{margin-top:1rem;font-weight:600}
-  .small{color:#5c6a63;font-size:.9rem}
+  :root{
+    --paper:#f6f1e7; --card:#fffdf8; --ink:#1f2a24; --soft:#5a665f; --line:#e4dccb;
+    --green:#2f7d5b; --green-deep:#1f5c42; --green-wash:#e3f0e8;
+    --sun:#f2b84b; --red:#b8322a; --red-deep:#8f231d; --red-wash:#fbe9e6;
+  }
+  *{box-sizing:border-box}
+  html{font-size:18px;-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+  button,input,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  :focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+  .wrap{max-width:31rem;margin:0 auto;padding:0 1rem 4rem}
+
+  .demo{background:#2b2a26;color:#f4efe2;font-size:.78rem;padding:.45rem 1rem;
+    display:flex;gap:.75rem;align-items:center;justify-content:space-between}
+  .demo button{background:none;border:1px solid #8a8576;color:inherit;border-radius:2rem;
+    padding:.25rem .7rem;font-size:.78rem;white-space:nowrap}
+
+  header.top{position:sticky;top:0;z-index:5;background:var(--paper);
+    border-bottom:1px solid var(--line)}
+  .top-in{max-width:31rem;margin:0 auto;padding:.6rem 1rem;display:flex;
+    align-items:center;justify-content:space-between;gap:.75rem}
+  .brand{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    font-size:1.2rem;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:.4rem;white-space:nowrap}
+  .brand svg{width:1.5rem;height:1.5rem;flex:none}
+  .help{background:var(--red);color:#fff;border:0;border-radius:2rem;font-weight:700;
+    padding:.7rem .95rem;min-height:3rem;white-space:nowrap;flex:none;font-size:.95rem;box-shadow:0 2px 0 var(--red-deep)}
+  .help.armed{background:#fff;color:var(--red-deep);box-shadow:inset 0 0 0 3px var(--red);
+    animation:throb .7s ease-in-out infinite alternate}
+  @keyframes throb{to{transform:scale(1.05)}}
+
+  .alert{display:none;background:var(--red-wash);border:2px solid var(--red);color:var(--red-deep);
+    border-radius:1rem;padding:.9rem 1rem;margin-top:1rem;font-weight:600}
+  .alert.on{display:block}
+  .alert button[hidden]{display:none}
+  .alert button{display:block;margin-top:.6rem;background:#fff;border:2px solid var(--red);
+    color:var(--red-deep);border-radius:.8rem;padding:.6rem .9rem;font-weight:700;min-height:3rem}
+
+  .hello{margin:1.3rem 0 .2rem;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    font-size:1.7rem;font-weight:700;line-height:1.15}
+  .sub{color:var(--soft);margin:0 0 1rem}
+
+  .mine{background:var(--card);border:1px solid var(--line);border-radius:1.4rem;
+    padding:1.4rem 1.1rem 1.2rem;text-align:center;box-shadow:0 1px 0 #fff inset,0 8px 24px -18px #3a3320}
+  .well{position:relative;width:11.5rem;height:11.5rem;border-radius:50%;border:0;
+    background:radial-gradient(circle at 35% 28%,#4a9d78,var(--green) 55%,var(--green-deep));
+    color:#fff;font-weight:800;font-size:1.55rem;line-height:1.1;
+    box-shadow:0 .45rem 0 var(--green-deep),0 1.2rem 1.8rem -1rem #173f2e;
+    transition:transform .08s,box-shadow .08s}
+  .well:active{transform:translateY(.3rem);box-shadow:0 .15rem 0 var(--green-deep)}
+  .well small{display:block;font-size:.82rem;font-weight:600;opacity:.9;margin-top:.3rem}
+  .well.done{background:radial-gradient(circle at 35% 28%,#ffd77e,var(--sun) 60%,#d99a25);
+    color:#3d2c05;box-shadow:0 .45rem 0 #b98318,0 1.2rem 1.8rem -1rem #7a5a14}
+  .well::after{content:"";position:absolute;inset:-.5rem;border-radius:50%;border:4px solid var(--sun);opacity:0}
+  .well.pop::after{animation:ring .9s ease-out}
+  @keyframes ring{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.45)}}
+  .spark{position:absolute;left:50%;top:50%;width:.55rem;height:.55rem;border-radius:50%;pointer-events:none;
+    animation:fly .9s ease-out forwards}
+  @keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+  .last{margin:1.1rem 0 0;font-weight:600}
+  .last span{color:var(--soft);font-weight:400}
+
+  .note{display:none;margin-top:1rem;text-align:left}
+  .note.on{display:block}
+  .note label{display:block;font-weight:600;margin-bottom:.35rem}
+  .row{display:flex;gap:.5rem}
+  .row input{flex:1;min-width:0;border:2px solid var(--line);border-radius:.9rem;padding:.75rem .9rem;background:#fff;min-height:3.2rem}
+  .row input:focus{border-color:var(--green);outline:none}
+  .post{background:var(--green);color:#fff;border:0;border-radius:.9rem;font-weight:700;padding:0 1.1rem;min-height:3.2rem}
+
+  h2{font-size:.8rem;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);margin:1.8rem 0 .6rem}
+  .people{display:flex;gap:.9rem;overflow-x:auto;padding:.2rem .1rem .5rem;scrollbar-width:none}
+  .people::-webkit-scrollbar{display:none}
+  .p{flex:none;width:4.3rem;text-align:center;font-size:.8rem}
+  .av{width:3.4rem;height:3.4rem;border-radius:50%;margin:0 auto .3rem;display:grid;place-items:center;
+    font-weight:800;font-size:1.15rem;background:#ece5d5;color:#4b463a;border:3px solid #d5ccb8}
+  .p.ok .av{border-color:var(--green);background:var(--green-wash);color:var(--green-deep)}
+  .p b{display:block;font-size:.85rem}
+  .p i{font-style:normal;color:var(--soft)}
+
+  .say{margin-bottom:.9rem}
+  .feed{list-style:none;margin:0;padding:0}
+  .feed li{background:var(--card);border:1px solid var(--line);border-radius:1.1rem;padding:.8rem 1rem;margin:.6rem 0}
+  .feed .who{font-weight:700}
+  .feed .when{color:var(--soft);font-size:.8rem;margin-left:.4rem}
+  .feed p{margin:.2rem 0 0;font-size:1.05rem}
+  .feed li.me{background:var(--green-wash);border-color:#c5dfd0}
+  .feed li.well-note .who::after{content:" · doing OK";font-weight:600;color:var(--green-deep)}
+  .feed li.sos{background:var(--red-wash);border:2px solid var(--red);color:var(--red-deep)}
+  .feed li.new{animation:drop .35s ease-out}
+  @keyframes drop{from{opacity:0;transform:translateY(-.6rem)}}
+
+  .signin{display:none;padding-top:2.5rem;text-align:center}
+  .signin .mark{width:5.5rem;height:5.5rem;margin:0 auto 1rem}
+  .signin h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:2.2rem;margin:0}
+  .signin p{color:var(--soft);margin:.4rem 0 1.6rem}
+  .signin label{display:block;text-align:left;font-weight:600;margin:.9rem 0 .35rem}
+  .signin input{width:100%;border:2px solid var(--line);border-radius:.9rem;padding:.85rem .9rem;background:#fff;min-height:3.3rem}
+  .signin .go{width:100%;margin-top:1.3rem;background:var(--green);color:#fff;border:0;border-radius:1rem;
+    font-weight:800;font-size:1.15rem;min-height:3.6rem;box-shadow:0 .3rem 0 var(--green-deep)}
+  .signin .hint{font-size:.85rem;margin-top:1.2rem}
+  body.show-signin .signin{display:block}
+  body.show-signin .app, body.show-signin header.top{display:none}
+  body.loading .app, body.loading header.top{visibility:hidden}
+  .msg{min-height:1.5rem;margin:.8rem 0 0;font-weight:600;color:var(--red-deep)}
+  .foot{margin:2.5rem 0 0;text-align:center;font-size:.85rem;color:var(--soft)}
+  .foot button{background:none;border:0;color:var(--soft);text-decoration:underline;padding:.6rem}
+  .p.sos .av{border-color:var(--red);background:var(--red-wash);color:var(--red-deep)}
+  .empty{color:var(--soft);text-align:center;padding:1rem 0}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
-<main>
-  <h1>All's Well</h1>
-  <p class="small">Test page 1. This only checks what this phone lets the page do. Nothing is sent anywhere.</p>
-  <ul id="checks"></ul>
-  <button id="go">Send me a test notification</button>
-  <p id="out" role="status"></p>
-  <p class="small">On an iPhone: tap Share, then "Add to Home Screen", open All's Well from the home screen, and tap the button there.</p>
-</main>
-<script>
-(function () {
-  var checks = document.getElementById('checks');
-  var out = document.getElementById('out');
-  function row(label, ok) {
-    var li = document.createElement('li');
-    var a = document.createElement('span'); a.textContent = label;
-    var b = document.createElement('span'); b.textContent = ok ? 'Yes' : 'No'; b.className = ok ? 'yes' : 'no';
-    li.appendChild(a); li.appendChild(b); checks.appendChild(li);
-  }
-  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-  var hasSW = 'serviceWorker' in navigator;
-  var hasNote = 'Notification' in window;
-  var hasPush = 'PushManager' in window;
-  var canStore = false;
-  try { localStorage.setItem('aw-test', '1'); canStore = localStorage.getItem('aw-test') === '1'; } catch (e) {}
-  row('Opened from the home screen', standalone);
-  row('Can remember a login', canStore);
-  row('Can run in the background', hasSW);
-  row('Can show notifications', hasNote);
-  row('Can receive pings while closed', hasPush);
+<body class="loading">
 
-  var reg = null;
-  if (hasSW) {
-    navigator.serviceWorker.register('sw.js').then(function (r) { reg = r; }).catch(function (e) {
-      out.textContent = 'Background part did not start: ' + e.message;
-    });
-  }
-  document.getElementById('go').addEventListener('click', function () {
-    if (!hasNote) { out.textContent = 'This browser will not show notifications from this page. On an iPhone, open it from the home screen first.'; return; }
-    Notification.requestPermission().then(function (answer) {
-      if (answer !== 'granted') { out.textContent = 'Notifications were not allowed (answer: ' + answer + ').'; return; }
-      var show = reg ? navigator.serviceWorker.ready.then(function (r) {
-        return r.showNotification("All's Well", { body: 'Test notification. It worked.', tag: 'aw-test' });
-      }) : Promise.resolve(new Notification("All's Well", { body: 'Test notification. It worked.' }));
-      return show.then(function () { out.textContent = 'Sent. Look for the notification.'; });
-    }).catch(function (e) { out.textContent = 'That did not work: ' + e.message; });
-  });
-})();
-</script>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2f7d5b"/><path d="M14 25l7 7 13-15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      How's Everyone
+    </div>
+    <button class="help" id="help" type="button">Need help</button>
+  </div>
+</header>
+
+<main class="wrap app">
+  <div class="alert" id="alert" role="alert">
+    <span id="alertText"></span>
+    <button id="alertBtn" type="button" hidden>I'm OK now, cancel the alert</button>
+  </div>
+
+  <h1 class="hello" id="hello">Hello</h1>
+  <p class="sub" id="sub">One tap lets everyone know you're fine today.</p>
+
+  <section class="mine" aria-label="Your check-in">
+    <button class="well" id="well" type="button">Doing OK<small id="wellSmall">Tap to check in</small></button>
+    <p class="last" id="last"></p>
+    <div class="note" id="note">
+      <label for="noteIn">Add a few words for the group? (optional)</label>
+      <div class="row">
+        <input id="noteIn" maxlength="200" placeholder="Off to the garden…" autocomplete="off">
+        <button class="post" id="notePost" type="button">Post</button>
+      </div>
+    </div>
+  </section>
+
+  <h2>Everyone today</h2>
+  <div class="people" id="people"></div>
+
+  <h2>The group</h2>
+  <div class="row say">
+    <input id="sayIn" maxlength="300" placeholder="Say something…" autocomplete="off" aria-label="Write a post">
+    <button class="post" id="sayPost" type="button">Post</button>
+  </div>
+  <ul class="feed" id="feed"></ul>
+  <p class="msg" id="appMsg" role="status"></p>
+  <p class="foot"><span id="who"></span> <button id="out" type="button">Sign out of this phone</button></p>
+</main>
+
+<main class="wrap signin">
+  <svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2f7d5b"/><path d="M14 25l7 7 13-15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>How's Everyone</h1>
+  <p>A quick hello with the people who look out for you.</p>
+  <label for="siName">Your first name</label>
+  <input id="siName" autocomplete="off" autocapitalize="words">
+  <label for="siCode">Your sign-in words</label>
+  <input id="siCode" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+  <button class="go" id="siGo" type="button">Come on in</button>
+  <p class="msg" id="siMsg" role="alert"></p>
+  <p class="hint">First time? Make up a few words you will remember, like <b>maple river 42</b>. They become yours.<br>You only do this once on each phone. Lost your words? Ask Dave.</p>
+</main>
+
+<script src="app.js"></script>
 </body>
 </html>

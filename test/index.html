@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All's Well · test page</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#2f7d5b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="All's Well">
+<style>
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f1ea;color:#22302a}
+  main{max-width:30rem;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+  h1{font-size:1.6rem;margin:.5rem 0 .25rem}
+  p{line-height:1.5}
+  ul{list-style:none;padding:0;margin:1rem 0}
+  li{background:#fff;border-radius:.75rem;padding:.75rem 1rem;margin:.5rem 0;display:flex;justify-content:space-between;gap:1rem}
+  .yes{color:#2f7d5b;font-weight:700}.no{color:#b3402e;font-weight:700}
+  button{font:inherit;font-weight:700;width:100%;padding:1rem;border:0;border-radius:.9rem;background:#2f7d5b;color:#fff;margin-top:.5rem}
+  #out{margin-top:1rem;font-weight:600}
+  .small{color:#5c6a63;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>All's Well</h1>
+  <p class="small">Test page 1. This only checks what this phone lets the page do. Nothing is sent anywhere.</p>
+  <ul id="checks"></ul>
+  <button id="go">Send me a test notification</button>
+  <p id="out" role="status"></p>
+  <p class="small">On an iPhone: tap Share, then "Add to Home Screen", open All's Well from the home screen, and tap the button there.</p>
+</main>
+<script>
+(function () {
+  var checks = document.getElementById('checks');
+  var out = document.getElementById('out');
+  function row(label, ok) {
+    var li = document.createElement('li');
+    var a = document.createElement('span'); a.textContent = label;
+    var b = document.createElement('span'); b.textContent = ok ? 'Yes' : 'No'; b.className = ok ? 'yes' : 'no';
+    li.appendChild(a); li.appendChild(b); checks.appendChild(li);
+  }
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var hasSW = 'serviceWorker' in navigator;
+  var hasNote = 'Notification' in window;
+  var hasPush = 'PushManager' in window;
+  var canStore = false;
+  try { localStorage.setItem('aw-test', '1'); canStore = localStorage.getItem('aw-test') === '1'; } catch (e) {}
+  row('Opened from the home screen', standalone);
+  row('Can remember a login', canStore);
+  row('Can run in the background', hasSW);
+  row('Can show notifications', hasNote);
+  row('Can receive pings while closed', hasPush);
+
+  var reg = null;
+  if (hasSW) {
+    navigator.serviceWorker.register('../sw.js').then(function (r) { reg = r; }).catch(function (e) {
+      out.textContent = 'Background part did not start: ' + e.message;
+    });
+  }
+  document.getElementById('go').addEventListener('click', function () {
+    if (!hasNote) { out.textContent = 'This browser will not show notifications from this page. On an iPhone, open it from the home screen first.'; return; }
+    Notification.requestPermission().then(function (answer) {
+      if (answer !== 'granted') { out.textContent = 'Notifications were not allowed (answer: ' + answer + ').'; return; }
+      var show = reg ? navigator.serviceWorker.ready.then(function (r) {
+        return r.showNotification("All's Well", { body: 'Test notification. It worked.', tag: 'aw-test' });
+      }) : Promise.resolve(new Notification("All's Well", { body: 'Test notification. It worked.' }));
+      return show.then(function () { out.textContent = 'Sent. Look for the notification.'; });
+    }).catch(function (e) { out.textContent = 'That did not work: ' + e.message; });
+  });
+})();
+</script>
+</body>
+</html>

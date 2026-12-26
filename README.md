@@ -1,12 +1,16 @@
-# All's Well
+# How's Everyone
 
-The page for All's Well: a small group chat and a one-tap "All's well" check-in for family and friends.
+The page for a small group chat and a one-tap "Doing OK" check-in for family and friends.
+(The repo is still called `alls-well`, its first name.)
 
-This repo holds only the page's code. No names, numbers or messages live here. The engine behind
-the page, and the project's notes, are kept elsewhere (card #45 on Dave's Life board).
+This repo holds only the page's code. No names, numbers or messages live here: they come from the
+engine behind the page, and the project's notes are kept elsewhere (card #45 on Dave's Life board).
 
-Right now this is **test page 1**: it checks what a phone lets the page do (home-screen app,
-notifications). Nothing is sent anywhere.
+| File | What it is |
+|---|---|
+| `index.html`, `app.js` | The app: sign-in, the "Doing OK" button, the group's posts, Need help |
+| `preview/` | A sample of the screen with made-up names. Talks to nothing, sends nothing |
+| `test/` | Test page 1: what a phone lets the page do (home-screen app, notifications) |
+| `sw.js`, `manifest.webmanifest`, `icon.svg` | What makes it a home-screen app |
 
-**`preview/`** is a sample of the step 1 screen (sign-in, the "All's well" button, the group's posts,
-Need help). The names in it are made up, it talks to nothing, and nothing is sent.
+A push to `main` is live at https://hprlite.github.io/alls-well/ in about a minute.
