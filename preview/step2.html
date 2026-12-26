@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>How's Everyone · sample of step 2</title>
+<meta name="theme-color" content="#f6f1e7">
+<style>
+  :root{
+    --paper:#f6f1e7; --card:#fffdf8; --ink:#1f2a24; --soft:#5a665f; --line:#e4dccb;
+    --green:#2f7d5b; --green-deep:#1f5c42; --green-wash:#e3f0e8;
+    --sun:#f2b84b; --sun-wash:#fdf3dc; --red:#b8322a; --red-deep:#8f231d; --red-wash:#fbe9e6;
+  }
+  *{box-sizing:border-box}
+  html{font-size:18px;-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  :focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+  .wrap{max-width:31rem;margin:0 auto;padding:0 1rem 4rem}
+  .demo{background:#2b2a26;color:#f4efe2;font-size:.78rem;padding:.45rem 1rem}
+  h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:1.6rem;line-height:1.15;margin:1.3rem 0 .2rem}
+  .sub{color:var(--soft);margin:0 0 1rem}
+  h2{font-size:.8rem;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);margin:2rem 0 .6rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:1.2rem;padding:1rem 1.1rem;margin:.7rem 0}
+
+  details.set{background:var(--card);border:1px solid var(--line);border-radius:1.2rem;overflow:hidden}
+  details.set>summary{list-style:none;cursor:pointer;padding:1rem 1.1rem;font-weight:700;display:flex;
+    justify-content:space-between;align-items:center;min-height:3.4rem}
+  details.set>summary::-webkit-details-marker{display:none}
+  details.set>summary::after{content:"Open";font-weight:600;font-size:.85rem;color:var(--green-deep)}
+  details.set[open]>summary::after{content:"Close"}
+  .in{padding:0 1.1rem 1.2rem}
+  label.f{display:block;font-weight:600;margin:.2rem 0 .35rem}
+  input[type=email],input[type=text],input[type=date],select{border:2px solid var(--line);border-radius:.8rem;
+    padding:.6rem .7rem;background:#fff;min-height:3rem;max-width:100%}
+  input[type=email],input[type=text]{width:100%}
+  .small{font-size:.85rem;color:var(--soft);margin:.3rem 0 0}
+
+  .tier{border-top:1px solid var(--line);padding:.9rem 0 .8rem;display:grid;grid-template-columns:2.1rem 1fr auto;gap:.2rem .7rem;align-items:start}
+  .num{width:2.1rem;height:2.1rem;border-radius:50%;display:grid;place-items:center;font-weight:800;
+    background:var(--green-wash);color:var(--green-deep)}
+  .tier b{display:block}
+  .tier .what{grid-column:2 / 4;font-size:.9rem;color:var(--soft);margin:0}
+  .tier .when{grid-column:2 / 4;margin-top:.45rem;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;font-size:.95rem}
+  .tier.off .num{background:#ece5d5;color:#8a8576}
+  .tier.off .when{opacity:.4}
+  .sw{position:relative;width:3.3rem;height:2rem;flex:none}
+  .sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+  .sw span{position:absolute;inset:0;border-radius:2rem;background:#cfc7b4;transition:background .15s}
+  .sw span::after{content:"";position:absolute;top:.2rem;left:.2rem;width:1.6rem;height:1.6rem;border-radius:50%;background:#fff;transition:transform .15s}
+  .sw input:checked+span{background:var(--green)}
+  .sw input:checked+span::after{transform:translateX(1.3rem)}
+  .sw input:focus-visible+span{outline:3px solid var(--sun);outline-offset:3px}
+
+  .plan{background:var(--sun-wash);border:1px solid #ecd9a6;border-radius:1rem;padding:.8rem 1rem;margin-top:.9rem;font-size:.95rem}
+  .plan b{display:block;margin-bottom:.3rem}
+  .plan ol{margin:0;padding-left:1.2rem}
+  .plan li{margin:.15rem 0}
+  .line{border-top:1px solid var(--line);padding:.9rem 0 0;margin-top:.9rem;display:flex;gap:.8rem;justify-content:space-between;align-items:center}
+  .save{width:100%;margin-top:1.1rem;background:var(--green);color:#fff;border:0;border-radius:1rem;font-weight:800;
+    min-height:3.4rem;box-shadow:0 .3rem 0 var(--green-deep)}
+  .saved{text-align:center;color:var(--green-deep);font-weight:600;min-height:1.5rem;margin:.6rem 0 0}
+
+  .mail{background:#fff;border:1px solid var(--line);border-radius:1rem;margin:.7rem 0;overflow:hidden}
+  .mail .hd{background:#f1ece0;padding:.6rem 1rem;font-size:.82rem;color:var(--soft)}
+  .mail .hd b{display:block;color:var(--ink);font-size:1rem}
+  .mail .bd{padding:.8rem 1rem}
+  .mail .bd p{margin:.3rem 0}
+  .btn{display:inline-block;background:var(--green);color:#fff;border-radius:.8rem;padding:.55rem .9rem;font-weight:700;margin-top:.4rem}
+  .tag{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:2rem;padding:.15rem .6rem;
+    background:var(--green-wash);color:var(--green-deep);margin-top:1rem}
+  .tag.red{background:var(--red-wash);color:var(--red-deep)}
+  .postcard{background:var(--sun-wash);border:1px solid #ecd9a6;border-radius:1.1rem;padding:.8rem 1rem;margin:.7rem 0}
+  .postcard .who{font-weight:700}
+  .postcard .t{color:var(--soft);font-size:.8rem;margin-left:.4rem}
+  .postcard p{margin:.2rem 0 0;font-size:1.05rem}
+
+  .person{display:flex;justify-content:space-between;align-items:center;gap:.6rem;border-top:1px solid var(--line);padding:.6rem 0}
+  .person:first-of-type{border-top:0}
+  .person span{color:var(--soft);font-size:.85rem;display:block}
+  .ghost{background:#fff;border:2px solid var(--line);border-radius:.8rem;padding:.45rem .7rem;font-weight:600;font-size:.85rem;min-height:2.7rem;white-space:nowrap}
+  .addrow{display:flex;gap:.5rem;margin-top:.7rem}
+  .addrow input{flex:1;min-width:0}
+  .addrow button{background:var(--green);color:#fff;border:0;border-radius:.8rem;font-weight:700;padding:0 1rem}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="demo">Sample of step 2. The names are made up, nothing is saved and nothing is sent.</div>
+
+<main class="wrap">
+  <h1>When someone misses a check-in</h1>
+  <p class="sub">Three steps, in order, and each person sets their own. This box sits folded at the bottom of the app.</p>
+
+  <details class="set" open>
+    <summary>My settings</summary>
+    <div class="in">
+      <label class="f" for="em">My email</label>
+      <input id="em" type="email" value="june@example.com" autocomplete="off">
+      <p class="small">Only used for the messages below. The others never see it.</p>
+
+      <p style="font-weight:700;margin:1.2rem 0 .5rem">If I haven't tapped Doing OK…</p>
+
+      <div class="tier" id="t1">
+        <div class="num">1</div><b>Remind me</b>
+        <label class="sw"><input type="checkbox" checked data-t="1" aria-label="Remind me"><span></span></label>
+        <p class="what">A private email to me, in case I forgot. Nobody else sees it.</p>
+        <div class="when">after
+          <select id="h1" aria-label="How long before the reminder">
+            <option value="12">12 hours</option><option value="24" selected>24 hours</option>
+            <option value="36">36 hours</option><option value="48">2 days</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="tier" id="t2">
+        <div class="num">2</div><b>Tell the group</b>
+        <label class="sw"><input type="checkbox" checked data-t="2" aria-label="Tell the group"><span></span></label>
+        <p class="what">A post in the group, where everyone sees it next time they open the app.</p>
+        <div class="when">
+          <select id="h2" aria-label="How long after the reminder">
+            <option value="1">1 hour</option><option value="3" selected>3 hours</option>
+            <option value="6">6 hours</option><option value="12">12 hours</option>
+          </select> later, if I still haven't
+        </div>
+      </div>
+
+      <div class="tier" id="t3">
+        <div class="num">3</div><b>Email the others</b>
+        <label class="sw"><input type="checkbox" checked data-t="3" aria-label="Email the others"><span></span></label>
+        <p class="what">An email to everyone else in the group, asking someone to check on me.</p>
+        <div class="when">
+          <select id="h3" aria-label="How long after the group post">
+            <option value="1">1 hour</option><option value="3" selected>3 hours</option>
+            <option value="6">6 hours</option><option value="12">12 hours</option>
+          </select> after that
+        </div>
+      </div>
+
+      <div class="plan" aria-live="polite">
+        <b id="planHead">If my last tap was today at 8:10 am:</b>
+        <ol id="plan"></ol>
+      </div>
+      <p class="small">Nothing goes out between 9 pm and 7 am. It waits for morning. Tapping Doing OK at any point stops it all and starts the clock again.</p>
+
+      <div class="line">
+        <div><b>I'm away</b><p class="small" style="margin:0">Pause all three until I'm back.</p></div>
+        <label class="sw"><input type="checkbox" id="away" aria-label="I'm away"><span></span></label>
+      </div>
+      <div id="awayRow" hidden style="margin-top:.6rem">
+        <label class="f" for="back">Back on</label>
+        <input id="back" type="date">
+        <p class="small">The group sees "away" under my name. It switches itself back on that day.</p>
+      </div>
+
+      <button class="save" id="save" type="button">Save</button>
+      <p class="saved" id="saved" role="status"></p>
+    </div>
+  </details>
+
+  <h2>What each one looks like</h2>
+
+  <span class="tag">1 · Only June gets this</span>
+  <div class="mail">
+    <div class="hd"><b>Did you forget to check in?</b>From How's Everyone, to June</div>
+    <div class="bd"><p>Hi June, you haven't tapped Doing OK since yesterday morning.</p>
+      <p>One tap and all is well. Nobody else has been told.</p><span class="btn">Open How's Everyone</span></div>
+  </div>
+
+  <span class="tag">2 · In the group</span>
+  <div class="postcard"><span class="who">How's Everyone</span><span class="t">11:10 am</span>
+    <p>Nobody has heard from June since yesterday morning. Has anyone talked to her?</p></div>
+
+  <span class="tag">3 · Everyone else gets this</span>
+  <div class="mail">
+    <div class="hd"><b>Can someone check on June?</b>From How's Everyone, to Dot, Marge, Walt and David</div>
+    <div class="bd"><p>June hasn't checked in since yesterday at 8:10 am, and a reminder to her went unanswered.</p>
+      <p>Could one of you call or stop by? If you reach her, say so in the group so the others know.</p><span class="btn">Open How's Everyone</span></div>
+  </div>
+
+  <span class="tag red">Need help · everyone, right away</span>
+  <div class="mail" style="border:2px solid var(--red)">
+    <div class="hd" style="background:var(--red-wash);color:var(--red-deep)"><b style="color:var(--red-deep)">June needs help</b>From How's Everyone, to everyone else</div>
+    <div class="bd"><p>June tapped Need help at 2:41 pm. Please call or go to her now.</p>
+      <p>This one goes at any hour, no waiting for morning.</p><span class="btn" style="background:var(--red)">Open How's Everyone</span></div>
+  </div>
+
+  <h2>Only David sees this</h2>
+  <div class="card">
+    <b>People</b>
+    <p class="small" style="margin-bottom:.5rem">Add or remove someone without opening n8n.</p>
+    <div class="person"><div>Dot<span>signed in · has an email</span></div><button class="ghost" type="button">Remove</button></div>
+    <div class="person"><div>Marge<span>signed in · no email yet</span></div><button class="ghost" type="button">Remove</button></div>
+    <div class="person"><div>June<span>locked out</span></div><button class="ghost" type="button">Reset sign-in words</button></div>
+    <div class="person"><div>Walt<span>added, hasn't signed in yet</span></div><button class="ghost" type="button">Remove</button></div>
+    <div class="addrow"><input type="text" placeholder="First name" aria-label="First name to add" autocomplete="off"><button type="button">Add</button></div>
+  </div>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var on = { 1: true, 2: true, 3: true };
+  var QUIET_FROM = 21, QUIET_TO = 7;
+
+  // Anything due in the quiet hours waits until 7 am.
+  function hold(d) {
+    var h = d.getHours() + d.getMinutes() / 60, out = new Date(d);
+    if (h >= QUIET_FROM) { out.setDate(out.getDate() + 1); out.setHours(QUIET_TO, 0, 0, 0); }
+    else if (h < QUIET_TO) { out.setHours(QUIET_TO, 0, 0, 0); }
+    return out;
+  }
+  function say(d, base) {
+    var days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(base).setHours(0, 0, 0, 0)) / 864e5);
+    var day = days === 0 ? 'today' : days === 1 ? 'tomorrow' : d.toLocaleDateString([], { weekday: 'long' });
+    return day + ' at ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toLowerCase();
+  }
+  function draw() {
+    var list = $('plan'); list.textContent = '';
+    var base = new Date(); base.setHours(8, 10, 0, 0);
+    var at = new Date(base), any = false, away = $('away').checked;
+    var steps = [[1, 'h1', 'A reminder to me'], [2, 'h2', 'A post in the group'], [3, 'h3', 'An email to the others']];
+    steps.forEach(function (s) {
+      document.getElementById('t' + s[0]).classList.toggle('off', !on[s[0]]);
+      if (!on[s[0]] || away) return;
+      at = hold(new Date(at.getTime() + Number($(s[1]).value) * 36e5));
+      var li = document.createElement('li'); li.textContent = s[2] + ', ' + say(at, base);
+      list.appendChild(li); any = true;
+    });
+    $('planHead').textContent = away ? "While I'm away, nothing happens."
+      : any ? 'If my last tap was today at 8:10 am:' : 'All three are off: nothing happens if I miss a check-in.';
+  }
+  document.querySelectorAll('input[data-t]').forEach(function (box) {
+    box.addEventListener('change', function () { on[box.dataset.t] = box.checked; draw(); });
+  });
+  ['h1', 'h2', 'h3'].forEach(function (id) { $(id).addEventListener('change', draw); });
+  $('away').addEventListener('change', function () { $('awayRow').hidden = !$('away').checked; draw(); });
+  $('save').addEventListener('click', function () { $('saved').textContent = 'Saved. (Sample: nothing was saved.)'; });
+  var d = new Date(); d.setDate(d.getDate() + 7); $('back').value = d.toISOString().slice(0, 10);
+  draw();
+})();
+</script>
+</body>
+</html>
