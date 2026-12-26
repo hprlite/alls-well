@@ -14,13 +14,13 @@
   :root{
     --paper:#f6f1e7; --card:#fffdf8; --ink:#1f2a24; --soft:#5a665f; --line:#e4dccb;
     --green:#2f7d5b; --green-deep:#1f5c42; --green-wash:#e3f0e8;
-    --sun:#f2b84b; --red:#b8322a; --red-deep:#8f231d; --red-wash:#fbe9e6;
+    --sun:#f2b84b; --sun-wash:#fdf3dc; --red:#b8322a; --red-deep:#8f231d; --red-wash:#fbe9e6;
   }
   *{box-sizing:border-box}
   html{font-size:18px;-webkit-text-size-adjust:100%}
   body{margin:0;background:var(--paper);color:var(--ink);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
-  button,input,textarea{font:inherit;color:inherit}
+  button,input,textarea,select{font:inherit;color:inherit}
   button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   :focus-visible{outline:3px solid var(--sun);outline-offset:3px}
   .wrap{max-width:31rem;margin:0 auto;padding:0 1rem 4rem}
@@ -121,6 +121,59 @@
   .foot button{background:none;border:0;color:var(--soft);text-decoration:underline;padding:.6rem}
   .p.sos .av{border-color:var(--red);background:var(--red-wash);color:var(--red-deep)}
   .empty{color:var(--soft);text-align:center;padding:1rem 0}
+  .p.away .av{border-style:dashed}
+  .feed li.app-note{background:var(--sun-wash);border-color:#ecd9a6}
+
+  /* My settings and the People box (step 2) */
+  details.set{background:var(--card);border:1px solid var(--line);border-radius:1.2rem;overflow:hidden;margin-top:2rem}
+  details.set>summary{list-style:none;cursor:pointer;padding:1rem 1.1rem;font-weight:700;display:flex;
+    justify-content:space-between;align-items:center;min-height:3.4rem}
+  details.set>summary::-webkit-details-marker{display:none}
+  details.set>summary::after{content:"Open";font-weight:600;font-size:.85rem;color:var(--green-deep)}
+  details.set[open]>summary::after{content:"Close"}
+  .in{padding:0 1.1rem 1.2rem}
+  label.f{display:block;font-weight:600;margin:.2rem 0 .35rem}
+  .in input[type=email],.in input[type=text],.in input[type=date],.in select{border:2px solid var(--line);border-radius:.8rem;
+    padding:.6rem .7rem;background:#fff;min-height:3rem;max-width:100%}
+  .in input[type=email],.in input[type=text]{width:100%}
+  .small{font-size:.85rem;color:var(--soft);margin:.3rem 0 0}
+  .start{font-weight:700;margin:1.2rem 0 .5rem}
+  .tier{border-top:1px solid var(--line);padding:.9rem 0 .8rem;display:grid;grid-template-columns:2.1rem 1fr auto;gap:.2rem .7rem;align-items:start}
+  .num{width:2.1rem;height:2.1rem;border-radius:50%;display:grid;place-items:center;font-weight:800;
+    background:var(--green-wash);color:var(--green-deep)}
+  .tier b{display:block}
+  .tier .what{grid-column:2 / 4;font-size:.9rem;color:var(--soft);margin:0}
+  .tier .when{grid-column:2 / 4;margin-top:.45rem;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;font-size:.95rem}
+  .tier.off .num{background:#ece5d5;color:#8a8576}
+  .tier.off .when{opacity:.4}
+  .sw{position:relative;width:3.3rem;height:2rem;flex:none}
+  .sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+  .sw span{position:absolute;inset:0;border-radius:2rem;background:#cfc7b4;transition:background .15s}
+  .sw span::after{content:"";position:absolute;top:.2rem;left:.2rem;width:1.6rem;height:1.6rem;border-radius:50%;background:#fff;transition:transform .15s}
+  .sw input:checked+span{background:var(--green)}
+  .sw input:checked+span::after{transform:translateX(1.3rem)}
+  .sw input:focus-visible+span{outline:3px solid var(--sun);outline-offset:3px}
+  .sw input:disabled{cursor:default}
+  .sw input:disabled+span{opacity:.45}
+  .plan{background:var(--sun-wash);border:1px solid #ecd9a6;border-radius:1rem;padding:.8rem 1rem;margin-top:.9rem;font-size:.95rem}
+  .plan b{display:block;margin-bottom:.3rem}
+  .plan ol{margin:0;padding-left:1.2rem}
+  .plan li{margin:.15rem 0}
+  .line{border-top:1px solid var(--line);padding:.9rem 0 0;margin-top:.9rem;display:flex;gap:.8rem;justify-content:space-between;align-items:center}
+  .save{width:100%;margin-top:1.1rem;background:var(--green);color:#fff;border:0;border-radius:1rem;font-weight:800;
+    min-height:3.4rem;box-shadow:0 .3rem 0 var(--green-deep)}
+  .saved{text-align:center;color:var(--green-deep);font-weight:600;min-height:1.5rem;margin:.6rem 0 0}
+  .saved.bad{color:var(--red-deep)}
+  .person{display:flex;justify-content:space-between;align-items:center;gap:.6rem;border-top:1px solid var(--line);padding:.6rem 0}
+  .person:first-child{border-top:0}
+  .person span{color:var(--soft);font-size:.85rem;display:block}
+  .person .btns{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:flex-end}
+  .ghost{background:#fff;border:2px solid var(--line);border-radius:.8rem;padding:.45rem .7rem;font-weight:600;font-size:.85rem;min-height:2.7rem;white-space:nowrap}
+  .ghost.sure{border-color:var(--red);color:var(--red-deep)}
+  .addrow{display:flex;gap:.5rem;margin-top:.7rem}
+  .addrow input{flex:1;min-width:0}
+  .addrow button{background:var(--green);color:#fff;border:0;border-radius:.8rem;font-weight:700;padding:0 1rem;min-height:3rem}
+  [hidden]{display:none!important}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -168,6 +221,89 @@
   </div>
   <ul class="feed" id="feed"></ul>
   <p class="msg" id="appMsg" role="status"></p>
+
+  <details class="set" id="set">
+    <summary>My settings</summary>
+    <div class="in">
+      <label class="f" for="em">My email</label>
+      <input id="em" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="name@example.com">
+      <p class="small" id="emNote">Only used for the messages below. The others never see it.</p>
+
+      <p class="start">If I haven't tapped Doing OK in
+        <select id="h0" aria-label="How long without a tap before the steps start">
+          <option value="12">12 hours</option><option value="24" selected>24 hours</option>
+          <option value="36">36 hours</option><option value="48">2 days</option>
+        </select></p>
+
+      <div class="tier" id="t1">
+        <div class="num">1</div><b>Nudge my phone</b>
+        <label class="sw"><input type="checkbox" checked data-t="1" aria-label="Nudge my phone"><span></span></label>
+        <p class="what" id="what1">A notification on my phone from the app. Nobody else sees it.</p>
+        <div class="when">as soon as the time above is up</div>
+      </div>
+      <div class="tier" id="t2">
+        <div class="num">2</div><b>Email me</b>
+        <label class="sw"><input type="checkbox" checked data-t="2" aria-label="Email me"><span></span></label>
+        <p class="what" id="what2">A private email to me. Nobody else is told.</p>
+        <div class="when"><select id="h2" aria-label="How long after the step before"><option value="0">right away</option><option value="1" selected>1 hour later</option><option value="3">3 hours later</option><option value="6">6 hours later</option><option value="12">12 hours later</option></select></div>
+      </div>
+      <div class="tier" id="t3">
+        <div class="num">3</div><b>Tell the group</b>
+        <label class="sw"><input type="checkbox" checked data-t="3" aria-label="Tell the group"><span></span></label>
+        <p class="what" id="what3">A post in the group, where everyone sees it next time they open the app.</p>
+        <div class="when"><select id="h3" aria-label="How long after the step before"><option value="0">right away</option><option value="1">1 hour later</option><option value="3" selected>3 hours later</option><option value="6">6 hours later</option><option value="12">12 hours later</option></select></div>
+      </div>
+      <div class="tier" id="t4">
+        <div class="num">4</div><b>Email the others</b>
+        <label class="sw"><input type="checkbox" checked data-t="4" aria-label="Email the others"><span></span></label>
+        <p class="what" id="what4">An email to everyone else in the group, asking someone to check on me.</p>
+        <div class="when"><select id="h4" aria-label="How long after the step before"><option value="0">right away</option><option value="1">1 hour later</option><option value="3" selected>3 hours later</option><option value="6">6 hours later</option><option value="12">12 hours later</option></select></div>
+      </div>
+      <div class="tier" id="t5">
+        <div class="num">5</div><b>Mark me as Need help</b>
+        <label class="sw"><input type="checkbox" checked data-t="5" aria-label="Mark me as Need help"><span></span></label>
+        <p class="what" id="what5">The same as if I had tapped the red button: the red banner for everyone, and an email to the others.</p>
+        <div class="when"><select id="h5" aria-label="How long after the step before"><option value="0">right away</option><option value="1">1 hour later</option><option value="3" selected>3 hours later</option><option value="6">6 hours later</option><option value="12">12 hours later</option></select></div>
+      </div>
+
+      <div class="plan" aria-live="polite">
+        <b id="planHead"></b>
+        <ol id="plan"></ol>
+      </div>
+      <p class="small">Nothing goes out between 9 pm and 7 am. It waits for morning. Tapping Doing OK at any point stops it all and starts the clock again.</p>
+
+      <div class="line">
+        <div><b>I'm away</b><p class="small" style="margin:0">Pause all five until I'm back.</p></div>
+        <label class="sw"><input type="checkbox" id="away" aria-label="I'm away"><span></span></label>
+      </div>
+      <div id="awayRow" hidden style="margin-top:.6rem">
+        <label class="f" for="back">Back on</label>
+        <input id="back" type="date">
+        <p class="small">The group sees "away" under my name. It switches itself back on that day.</p>
+      </div>
+
+      <div id="testBox" hidden>
+        <div class="line" style="display:block">
+          <label class="f" for="testTo">While we test: the only addresses that get email</label>
+          <input id="testTo" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="one or more of your own addresses">
+          <p class="small">Only you see this. Until the app is opened up, an email to any other address is skipped. Leave it empty and no email goes to anyone.</p>
+        </div>
+      </div>
+
+      <button class="save" id="save" type="button">Save</button>
+      <p class="saved" id="saved" role="status"></p>
+    </div>
+  </details>
+
+  <details class="set" id="peopleBox" hidden>
+    <summary>People</summary>
+    <div class="in">
+      <p class="small" style="margin:0 0 .5rem">Only you see this. Add someone just before they sign in: the first sign-in for a name sets its words.</p>
+      <div id="peopleList"></div>
+      <div class="addrow"><input id="addName" type="text" maxlength="40" placeholder="First name" aria-label="First name to add" autocomplete="off" autocapitalize="words"><button id="addGo" type="button">Add</button></div>
+      <p class="saved" id="peopleMsg" role="status"></p>
+    </div>
+  </details>
   <p class="foot"><span id="who"></span> <button id="out" type="button">Sign out of this phone</button></p>
 </main>
 

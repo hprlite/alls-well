@@ -4,6 +4,8 @@
   var KEY = 'checkin-pass';
   var $ = function (id) { return document.getElementById(id); };
   var state = null, busy = false, armed = false, armTimer = null;
+  var dirty = false;          // My settings has changes that are not saved yet: a refresh must not wipe them
+  var NUDGE_READY = false;    // step 1, a notification on the phone, is not built yet (card #45)
 
   function getPass() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
   function setPass(v) { try { if (v) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch (e) {} }
@@ -66,17 +68,18 @@
 
     var box = $('people'); box.textContent = '';
     s.people.forEach(function (p) {
-      var ok = today(p.last_checkin), d = el('div', 'p' + (p.help_since ? ' sos' : ok ? ' ok' : ''));
+      var ok = today(p.last_checkin), gone = !!p.away && !p.help_since;
+      var d = el('div', 'p' + (p.help_since ? ' sos' : gone ? ' away' : ok ? ' ok' : ''));
       d.appendChild(el('div', 'av', p.help_since ? '!' : ok ? '\u2713' : (p.name || '?').charAt(0).toUpperCase()));
       d.appendChild(el('b', '', p.me ? 'You' : p.name));
-      d.appendChild(el('i', '', p.help_since ? 'needs help' : lastSeen(p.last_checkin)));
+      d.appendChild(el('i', '', p.help_since ? 'needs help' : gone ? 'away' : lastSeen(p.last_checkin)));
       box.appendChild(d);
     });
 
     var feed = $('feed'); feed.textContent = '';
     if (!s.posts.length) feed.appendChild(el('li', 'empty', 'Nothing here yet. Say hello.'));
     s.posts.forEach(function (p) {
-      var li = el('li', (p.kind === 'help' ? 'sos' : p.kind === 'ok' ? 'well-note' : '') + (p.mine && p.kind !== 'help' ? ' me' : ''));
+      var li = el('li', (p.kind === 'help' ? 'sos' : p.kind === 'ok' ? 'well-note' : p.kind === 'note' ? 'app-note' : '') + (p.mine && p.kind !== 'help' ? ' me' : ''));
       li.appendChild(el('span', 'who', p.mine ? 'You' : p.name));
       li.appendChild(el('span', 'when', when(p.at)));
       li.appendChild(el('p', '', p.text));
@@ -96,7 +99,127 @@
         $('alertBtn').hidden = true; alertBox.classList.add('on');
       } else alertBox.classList.remove('on');
     }
+
+    if (!dirty) fillSettings(me);
+    drawPlan();
+    drawPeople(s);
   }
+
+  // ---- My settings: my email, the wait, the five steps, away ----
+  var STEP_WORDS = ['A nudge on my phone', 'An email to me', 'A post in the group', 'An email to the others', 'Marked as Need help'];
+  function box(n) { return document.querySelector('input[data-t="' + n + '"]'); }
+  function fillSettings(me) {
+    var st = me.settings || {}, on = st.on || [], wait = st.wait || [];
+    $('em').value = me.email || '';
+    $('h0').value = String(st.start || 24);
+    for (var n = 1; n <= 5; n++) {
+      box(n).checked = on[n - 1] !== false;
+      if (n > 1) $('h' + n).value = String(wait[n - 1] == null ? 3 : wait[n - 1]);
+    }
+    $('away').checked = !!st.away_until;
+    $('awayRow').hidden = !st.away_until;
+    $('back').value = st.away_until || inDays(7);
+    $('testBox').hidden = !me.admin;
+    if (me.admin) $('testTo').value = me.test_mail_to || '';
+    $('emNote').textContent = me.email && !me.mail_on
+      ? 'Saved. Email is not switched on for this address yet, so the email steps are skipped for now.'
+      : 'Only used for the messages below. The others never see it.';
+    if (!NUDGE_READY) {
+      box(1).disabled = true;
+      $('what1').textContent = 'Not ready yet: phone notifications are still being tested. This step is skipped for now.';
+    }
+  }
+  function inDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function readSettingsForm() {
+    var on = [], wait = [0];
+    for (var n = 1; n <= 5; n++) { on.push(box(n).checked); if (n > 1) wait.push(Number($('h' + n).value)); }
+    return { start: Number($('h0').value), on: on, wait: wait, away_until: $('away').checked ? $('back').value : '' };
+  }
+  // Anything due in the quiet hours (9 pm to 7 am) waits until 7 am.
+  function hold(d) {
+    var h = d.getHours(), out = new Date(d);
+    if (h >= 21) { out.setDate(out.getDate() + 1); out.setHours(7, 0, 0, 0); }
+    else if (h < 7) { out.setHours(7, 0, 0, 0); }
+    return out;
+  }
+  function sayWhen(d) {
+    var now = new Date(), days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 864e5);
+    var day = days === 0 ? 'today' : days === 1 ? 'tomorrow' : days === -1 ? 'yesterday' : d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+    return day + ' at ' + clock(d);
+  }
+  // The plain-words line: when each step would happen, from my last tap.
+  function drawPlan() {
+    var list = $('plan'); list.textContent = '';
+    var f = readSettingsForm(), last = state && state.me.last_checkin ? new Date(state.me.last_checkin) : null;
+    var base = last && !isNaN(last) ? last : new Date();
+    var hasMail = !!$('em').value.trim(), any = false, away = $('away').checked;
+    var usable = [f.on[0] && NUDGE_READY, f.on[1] && hasMail, f.on[2], f.on[3], f.on[4]];
+    var at = new Date(base.getTime() + f.start * 36e5);
+    for (var i = 0; i < 5; i++) {
+      document.getElementById('t' + (i + 1)).classList.toggle('off', !usable[i]);
+      if (!usable[i] || away) continue;
+      at = hold(new Date(at.getTime() + f.wait[i] * 36e5));
+      list.appendChild(el('li', '', STEP_WORDS[i] + ', ' + sayWhen(at))); any = true;
+    }
+    $('planHead').textContent = away ? "While I'm away, nothing happens."
+      : !any ? 'Nothing is switched on: nothing happens if I miss a check-in.'
+      : last ? 'From my last tap (' + sayWhen(base) + '), if I do not tap again:' : 'If I tapped Doing OK right now and then not again:';
+  }
+  function changed() { dirty = true; $('saved').textContent = ''; $('awayRow').hidden = !$('away').checked; drawPlan(); }
+  ['em', 'h0', 'h2', 'h3', 'h4', 'h5', 'away', 'back', 'testTo'].forEach(function (id) { $(id).addEventListener('input', changed); $(id).addEventListener('change', changed); });
+  for (var t = 1; t <= 5; t++) box(t).addEventListener('change', changed);
+  function note(id, text, bad) { var n = $(id); n.textContent = text || ''; n.classList.toggle('bad', !!bad); }
+  $('save').addEventListener('click', function () {
+    if ($('away').checked && !$('back').value) { note('saved', 'Pick the day you are back.', true); return; }
+    var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    var body = { action: 'settings', email: $('em').value.trim(), settings: readSettingsForm(), tz: tz };
+    if (state && state.me.admin) body.test_mail_to = $('testTo').value;
+    note('saved', 'Saving\u2026');
+    dirty = false;
+    go(body, function () { note('saved', 'Saved.'); }, function (why) {
+      dirty = true;
+      note('saved', why === 'email' ? 'That email address does not look right.' : 'That did not save. Please try again.', true);
+    });
+  });
+
+  // ---- The People box: only the person who runs the group sees it ----
+  var sure = '';   // which button is waiting for its second tap
+  function drawPeople(s) {
+    var boxEl = $('peopleBox'); boxEl.hidden = !s.me.admin;
+    if (!s.me.admin) return;
+    var list = $('peopleList'); list.textContent = '';
+    s.people.forEach(function (p) {
+      var row = el('div', 'person'), who = el('div', '', p.me ? p.name + ' (you)' : p.name), btns = el('div', 'btns');
+      var bits = [p.locked ? 'locked out' : p.signed_in ? 'signed in' : "added, hasn't signed in yet", p.has_email ? 'has an email' : 'no email yet'];
+      if (p.away) bits.push('away');
+      who.appendChild(el('span', '', bits.join(' \u00b7 ')));
+      row.appendChild(who);
+      if (!p.me && p.id > 0) {
+        if (p.signed_in || p.locked) btns.appendChild(twoTap('reset' + p.id, 'Reset sign-in words', { action: 'people_reset', id: p.id }, p.name + ' can now sign in with new words.'));
+        btns.appendChild(twoTap('remove' + p.id, 'Remove', { action: 'people_remove', id: p.id }, p.name + ' was removed.'));
+      }
+      row.appendChild(btns); list.appendChild(row);
+    });
+  }
+  function twoTap(key, label, body, done) {
+    var b = el('button', 'ghost' + (sure === key ? ' sure' : ''), sure === key ? 'Tap again to confirm' : label); b.type = 'button';
+    b.addEventListener('click', function () {
+      if (sure !== key) { sure = key; if (state) drawPeople(state); setTimeout(function () { if (sure === key) { sure = ''; if (state) drawPeople(state); } }, 6000); return; }
+      sure = ''; note('peopleMsg', '');
+      go(body, function () { note('peopleMsg', done); }, function () { note('peopleMsg', 'That did not work. Please try again.', true); });
+    });
+    return b;
+  }
+  function addPerson() {
+    var name = $('addName').value.trim(); if (!name) return;
+    note('peopleMsg', '');
+    go({ action: 'people_add', new_name: name }, function () {
+      $('addName').value = ''; note('peopleMsg', name + ' was added. Their first sign-in sets their words.');
+      setTimeout(function () { go({ action: 'state' }); }, 1500);   // picks up the new row, so its buttons appear
+    }, function (why) { note('peopleMsg', why === 'taken' ? 'Someone with that name is already in the group.' : 'That did not work. Please try again.', true); });
+  }
+  $('addGo').addEventListener('click', addPerson);
+  $('addName').addEventListener('keydown', function (e) { if (e.key === 'Enter') addPerson(); });
 
   function pop() {
     var well = $('well');
@@ -112,14 +235,15 @@
 
   function say(text) { $('appMsg').textContent = text || ''; }
 
-  function go(body, after) {
-    if (busy) return; busy = true; say('');
+  function go(body, after, failed) {
+    if (busy) { if (failed) failed('busy'); return; } busy = true; say('');
     ask(body).then(function (r) {
       busy = false;
       if (r.ok) { showSignin(false); render(r, body.action === 'checkin'); if (after) after(r); return; }
       if (r.error === 'signin') { setPass(''); showSignin(true); return; }
+      if (failed) { failed(r.error); return; }
       if (r.error !== 'empty') say('That did not work. Please try again.');
-    }).catch(function () { busy = false; document.body.classList.remove('loading'); say('Could not reach the group just now. Check your connection and try again.'); });
+    }).catch(function () { busy = false; document.body.classList.remove('loading'); if (failed) failed('net'); say('Could not reach the group just now. Check your connection and try again.'); });
   }
 
   // Check in, then an optional note
@@ -169,7 +293,7 @@
   }
   $('siGo').addEventListener('click', signin);
   $('siCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') signin(); });
-  $('out').addEventListener('click', function () { setPass(''); state = null; showSignin(true); });
+  $('out').addEventListener('click', function () { setPass(''); state = null; dirty = false; showSignin(true); });
 
   // Keep the page fresh while it is open
   function refresh() { if (getPass() && !busy && !armed && document.visibilityState === 'visible') go({ action: 'state' }); }
