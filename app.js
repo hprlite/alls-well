@@ -36,6 +36,15 @@
     if (sameDay(d, y)) return 'yesterday, ' + clock(d);
     return d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
   }
+  // Under a person: today the time, the last 5 days the weekday ("Thu"), older the date ("Dec 18").
+  function lastSeen(iso) {
+    var d = new Date(iso), now = new Date();
+    if (!iso || isNaN(d)) return 'not yet';
+    if (sameDay(d, now)) return clock(d);
+    var days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+    if (days <= 5) return d.toLocaleDateString([], { weekday: 'short' });
+    return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  }
   function today(iso) { return !!iso && sameDay(new Date(iso), new Date()); }
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -60,7 +69,7 @@
       var ok = today(p.last_checkin), d = el('div', 'p' + (p.help_since ? ' sos' : ok ? ' ok' : ''));
       d.appendChild(el('div', 'av', p.help_since ? '!' : ok ? '\u2713' : (p.name || '?').charAt(0).toUpperCase()));
       d.appendChild(el('b', '', p.me ? 'You' : p.name));
-      d.appendChild(el('i', '', p.help_since ? 'needs help' : ok ? when(p.last_checkin) : p.last_checkin ? when(p.last_checkin) : 'not yet'));
+      d.appendChild(el('i', '', p.help_since ? 'needs help' : lastSeen(p.last_checkin)));
       box.appendChild(d);
     });
 
