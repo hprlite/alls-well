@@ -144,6 +144,9 @@
   .tier b{display:block}
   .tier .what{grid-column:2 / 4;font-size:.9rem;color:var(--soft);margin:0}
   .tier .when{grid-column:2 / 4;margin-top:.45rem;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;font-size:.95rem}
+  .tier .nudge{grid-column:2 / 4;margin-top:.5rem;display:flex;flex-wrap:wrap;gap:.4rem}
+  .tier .nudge .small{flex-basis:100%;margin:0}
+  .tier .nudge .small.bad{color:var(--red-deep)}
   .tier.off .num{background:#ece5d5;color:#8a8576}
   .tier.off .when{opacity:.4}
   .sw{position:relative;width:3.3rem;height:2rem;flex:none}
@@ -239,6 +242,12 @@
         <div class="num">1</div><b>Nudge my phone</b>
         <label class="sw"><input type="checkbox" checked data-t="1" aria-label="Nudge my phone"><span></span></label>
         <p class="what" id="what1">A notification on my phone from the app. Nobody else sees it.</p>
+        <div class="nudge" id="nudgeBox" hidden>
+          <button type="button" class="ghost" id="nudgeOn">Turn on nudges for this phone</button>
+          <button type="button" class="ghost" id="nudgeTest" hidden>Send a test nudge</button>
+          <button type="button" class="ghost" id="nudgeOff" hidden>Turn off for this phone</button>
+          <p class="small" id="nudgeMsg" role="status"></p>
+        </div>
         <div class="when">as soon as the time above is up</div>
       </div>
       <div class="tier" id="t2">
@@ -320,6 +329,6 @@
   <p class="hint">First time? Make up a few words you will remember, like <b>maple river 42</b>. They become yours.<br>You only do this once on each phone. Lost your words? Ask David.</p>
 </main>
 
-<script src="app.js"></script>
+<script src="app.js?v=nudge1"></script>
 </body>
 </html>

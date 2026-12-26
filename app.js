@@ -5,7 +5,11 @@
   var $ = function (id) { return document.getElementById(id); };
   var state = null, busy = false, armed = false, armTimer = null;
   var dirty = false;          // My settings has changes that are not saved yet: a refresh must not wipe them
-  var NUDGE_READY = false;    // step 1, a notification on the phone, is not built yet (card #45)
+  // The phone nudge (step 1). The engine says who may turn it on (me.nudge_ok); this phone must be able to show notifications.
+  // PUSH_KEY is the public half of the engine's key pair: not a secret, every phone that turns nudges on is handed it.
+  var PUSH_KEY = 'BKDrottc5zD-f_-wI-f_lcqarfJhhXomt2060X2RSlNb0OoKstZ90g0R0JOZmnL_-cMsjwk7bsVUUmREBl3hsPo';
+  var CAN_PUSH = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  var nudgeSub = null;        // this phone's notification address, once nudges are on for it
 
   function getPass() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
   function setPass(v) { try { if (v) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch (e) {} }
@@ -124,11 +128,64 @@
     $('emNote').textContent = me.email && !me.mail_on
       ? 'Saved. Email is not switched on for this address yet, so the email steps are skipped for now.'
       : 'Only used for the messages below. The others never see it.';
-    if (!NUDGE_READY) {
-      box(1).disabled = true;
-      $('what1').textContent = 'Not ready yet: phone notifications are still being tested. This step is skipped for now.';
-    }
+    drawNudge();
   }
+
+  // ---- Step 1, the phone nudge: on or off for this phone ----
+  function nudgeOn() { return !!(state && state.me.nudge_ok && CAN_PUSH && nudgeSub && Notification.permission === 'granted'); }
+  function drawNudge() {
+    var ok = !!(state && state.me.nudge_ok), on = nudgeOn();
+    var iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    box(1).disabled = !on;
+    $('nudgeBox').hidden = !(ok && CAN_PUSH);
+    $('nudgeOn').hidden = on; $('nudgeTest').hidden = !on; $('nudgeOff').hidden = !on;
+    $('what1').textContent = !ok ? 'Not ready yet: phone notifications are still being tested. This step is skipped for now.'
+      : !CAN_PUSH ? (iphone ? 'To get nudges on this iPhone, open the app from its Home Screen icon (in Safari: Share, then Add to Home Screen), then come back here.'
+        : 'This browser cannot show notifications from the app, so this step is skipped on this phone.')
+      : on ? 'A notification on this phone from the app. Nobody else sees it. Nudges are on for this phone.'
+      : 'A notification on my phone from the app. Nobody else sees it. Each phone is turned on by itself:';
+    drawPlan();
+  }
+  function keyBytes(b64) {
+    var s = atob(b64.replace(/-/g, '+').replace(/_/g, '/')), out = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  }
+  function findNudge() {
+    if (!CAN_PUSH) return;
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); })
+      .then(function (sub) { nudgeSub = sub; if (state) drawNudge(); }).catch(function () {});
+  }
+  function sendNudge(done) {
+    go({ action: 'nudge_on', endpoint: nudgeSub.endpoint }, function () { drawNudge(); note('nudgeMsg', done); }, function (why) {
+      note('nudgeMsg', why === 'notyet' ? 'Nudges are not switched on for you yet.' : why === 'address' ? 'This phone gave an address the app does not know. Please tell David.' : 'That did not work. Please try again.', true);
+    });
+  }
+  var NUDGE_SAYS = 'It says \u201cHave you tapped Doing OK today?\u201d';
+  $('nudgeOn').addEventListener('click', function () {
+    note('nudgeMsg', 'Asking this phone\u2026');
+    Promise.resolve(Notification.requestPermission()).then(function (answer) {
+      if (answer !== 'granted') throw new Error('no');
+      return navigator.serviceWorker.ready;
+    }).then(function (reg) {
+      return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(PUSH_KEY) });
+    }).then(function (sub) {
+      nudgeSub = sub;
+      sendNudge('Nudges are on for this phone. A test nudge is on its way. ' + NUDGE_SAYS);
+    }).catch(function (e) {
+      note('nudgeMsg', e && e.message === 'no'
+        ? 'This phone said no to notifications. To change that, open the phone\u2019s Settings, then Notifications, then How\u2019s Everyone.'
+        : 'This phone could not turn nudges on. Please tell David what it said: ' + (e && e.message ? e.message : 'nothing'), true);
+    });
+  });
+  $('nudgeTest').addEventListener('click', function () { if (nudgeSub) sendNudge('A test nudge is on its way. ' + NUDGE_SAYS + ' Close the app to see it arrive.'); });
+  $('nudgeOff').addEventListener('click', function () {
+    if (!nudgeSub) return;
+    var sub = nudgeSub;
+    go({ action: 'nudge_off', endpoint: sub.endpoint }, function () {
+      sub.unsubscribe().catch(function () {}).then(function () { nudgeSub = null; drawNudge(); note('nudgeMsg', 'Nudges are off for this phone.'); });
+    }, function () { note('nudgeMsg', 'That did not work. Please try again.', true); });
+  });
   function inDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function readSettingsForm() {
     var on = [], wait = [0];
@@ -153,7 +210,7 @@
     var f = readSettingsForm(), last = state && state.me.last_checkin ? new Date(state.me.last_checkin) : null;
     var base = last && !isNaN(last) ? last : new Date();
     var hasMail = !!$('em').value.trim(), any = false, away = $('away').checked;
-    var usable = [f.on[0] && NUDGE_READY, f.on[1] && hasMail, f.on[2], f.on[3], f.on[4]];
+    var usable = [f.on[0] && nudgeOn(), f.on[1] && hasMail, f.on[2], f.on[3], f.on[4]];
     var at = new Date(base.getTime() + f.start * 36e5);
     for (var i = 0; i < 5; i++) {
       document.getElementById('t' + (i + 1)).classList.toggle('off', !usable[i]);
@@ -300,6 +357,6 @@
   setInterval(refresh, 30000);
   document.addEventListener('visibilitychange', refresh);
 
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(findNudge).catch(function () {});
   if (getPass()) go({ action: 'state' }); else showSignin(true);
 })();
