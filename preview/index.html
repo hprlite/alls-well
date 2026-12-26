@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>All's Well · sample screen</title>
+<meta name="theme-color" content="#f6f1e7">
+<style>
+  :root{
+    --paper:#f6f1e7; --card:#fffdf8; --ink:#1f2a24; --soft:#5a665f; --line:#e4dccb;
+    --green:#2f7d5b; --green-deep:#1f5c42; --green-wash:#e3f0e8;
+    --sun:#f2b84b; --red:#b8322a; --red-deep:#8f231d; --red-wash:#fbe9e6;
+  }
+  *{box-sizing:border-box}
+  html{font-size:18px;-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+  button,input,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  :focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+  .wrap{max-width:31rem;margin:0 auto;padding:0 1rem 4rem}
+
+  .demo{background:#2b2a26;color:#f4efe2;font-size:.78rem;padding:.45rem 1rem;
+    display:flex;gap:.75rem;align-items:center;justify-content:space-between}
+  .demo button{background:none;border:1px solid #8a8576;color:inherit;border-radius:2rem;
+    padding:.25rem .7rem;font-size:.78rem;white-space:nowrap}
+
+  header.top{position:sticky;top:0;z-index:5;background:var(--paper);
+    border-bottom:1px solid var(--line)}
+  .top-in{max-width:31rem;margin:0 auto;padding:.6rem 1rem;display:flex;
+    align-items:center;justify-content:space-between;gap:.75rem}
+  .brand{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    font-size:1.45rem;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:.45rem}
+  .brand svg{width:1.6rem;height:1.6rem;flex:none}
+  .help{background:var(--red);color:#fff;border:0;border-radius:2rem;font-weight:700;
+    padding:.7rem 1.1rem;min-height:3rem;box-shadow:0 2px 0 var(--red-deep)}
+  .help.armed{background:#fff;color:var(--red-deep);box-shadow:inset 0 0 0 3px var(--red);
+    animation:throb .7s ease-in-out infinite alternate}
+  @keyframes throb{to{transform:scale(1.05)}}
+
+  .alert{display:none;background:var(--red-wash);border:2px solid var(--red);color:var(--red-deep);
+    border-radius:1rem;padding:.9rem 1rem;margin-top:1rem;font-weight:600}
+  .alert.on{display:block}
+  .alert button[hidden]{display:none}
+  .alert button{display:block;margin-top:.6rem;background:#fff;border:2px solid var(--red);
+    color:var(--red-deep);border-radius:.8rem;padding:.6rem .9rem;font-weight:700;min-height:3rem}
+
+  .hello{margin:1.3rem 0 .2rem;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    font-size:1.7rem;font-weight:700;line-height:1.15}
+  .sub{color:var(--soft);margin:0 0 1rem}
+
+  .mine{background:var(--card);border:1px solid var(--line);border-radius:1.4rem;
+    padding:1.4rem 1.1rem 1.2rem;text-align:center;box-shadow:0 1px 0 #fff inset,0 8px 24px -18px #3a3320}
+  .well{position:relative;width:11.5rem;height:11.5rem;border-radius:50%;border:0;
+    background:radial-gradient(circle at 35% 28%,#4a9d78,var(--green) 55%,var(--green-deep));
+    color:#fff;font-weight:800;font-size:1.55rem;line-height:1.1;
+    box-shadow:0 .45rem 0 var(--green-deep),0 1.2rem 1.8rem -1rem #173f2e;
+    transition:transform .08s,box-shadow .08s}
+  .well:active{transform:translateY(.3rem);box-shadow:0 .15rem 0 var(--green-deep)}
+  .well small{display:block;font-size:.82rem;font-weight:600;opacity:.9;margin-top:.3rem}
+  .well.done{background:radial-gradient(circle at 35% 28%,#ffd77e,var(--sun) 60%,#d99a25);
+    color:#3d2c05;box-shadow:0 .45rem 0 #b98318,0 1.2rem 1.8rem -1rem #7a5a14}
+  .well::after{content:"";position:absolute;inset:-.5rem;border-radius:50%;border:4px solid var(--sun);opacity:0}
+  .well.pop::after{animation:ring .9s ease-out}
+  @keyframes ring{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.45)}}
+  .spark{position:absolute;left:50%;top:50%;width:.55rem;height:.55rem;border-radius:50%;pointer-events:none;
+    animation:fly .9s ease-out forwards}
+  @keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+  .last{margin:1.1rem 0 0;font-weight:600}
+  .last span{color:var(--soft);font-weight:400}
+
+  .note{display:none;margin-top:1rem;text-align:left}
+  .note.on{display:block}
+  .note label{display:block;font-weight:600;margin-bottom:.35rem}
+  .row{display:flex;gap:.5rem}
+  .row input{flex:1;min-width:0;border:2px solid var(--line);border-radius:.9rem;padding:.75rem .9rem;background:#fff;min-height:3.2rem}
+  .row input:focus{border-color:var(--green);outline:none}
+  .post{background:var(--green);color:#fff;border:0;border-radius:.9rem;font-weight:700;padding:0 1.1rem;min-height:3.2rem}
+
+  h2{font-size:.8rem;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);margin:1.8rem 0 .6rem}
+  .people{display:flex;gap:.9rem;overflow-x:auto;padding:.2rem .1rem .5rem;scrollbar-width:none}
+  .people::-webkit-scrollbar{display:none}
+  .p{flex:none;width:4.3rem;text-align:center;font-size:.8rem}
+  .av{width:3.4rem;height:3.4rem;border-radius:50%;margin:0 auto .3rem;display:grid;place-items:center;
+    font-weight:800;font-size:1.15rem;background:#ece5d5;color:#4b463a;border:3px solid #d5ccb8}
+  .p.ok .av{border-color:var(--green);background:var(--green-wash);color:var(--green-deep)}
+  .p b{display:block;font-size:.85rem}
+  .p i{font-style:normal;color:var(--soft)}
+
+  .say{margin-bottom:.9rem}
+  .feed{list-style:none;margin:0;padding:0}
+  .feed li{background:var(--card);border:1px solid var(--line);border-radius:1.1rem;padding:.8rem 1rem;margin:.6rem 0}
+  .feed .who{font-weight:700}
+  .feed .when{color:var(--soft);font-size:.8rem;margin-left:.4rem}
+  .feed p{margin:.2rem 0 0;font-size:1.05rem}
+  .feed li.me{background:var(--green-wash);border-color:#c5dfd0}
+  .feed li.well-note .who::after{content:" · all's well";font-weight:600;color:var(--green-deep)}
+  .feed li.sos{background:var(--red-wash);border:2px solid var(--red);color:var(--red-deep)}
+  .feed li.new{animation:drop .35s ease-out}
+  @keyframes drop{from{opacity:0;transform:translateY(-.6rem)}}
+
+  .signin{display:none;padding-top:2.5rem;text-align:center}
+  .signin .mark{width:5.5rem;height:5.5rem;margin:0 auto 1rem}
+  .signin h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:2.2rem;margin:0}
+  .signin p{color:var(--soft);margin:.4rem 0 1.6rem}
+  .signin label{display:block;text-align:left;font-weight:600;margin:.9rem 0 .35rem}
+  .signin input{width:100%;border:2px solid var(--line);border-radius:.9rem;padding:.85rem .9rem;background:#fff;min-height:3.3rem}
+  .signin .go{width:100%;margin-top:1.3rem;background:var(--green);color:#fff;border:0;border-radius:1rem;
+    font-weight:800;font-size:1.15rem;min-height:3.6rem;box-shadow:0 .3rem 0 var(--green-deep)}
+  .signin .hint{font-size:.85rem;margin-top:1.2rem}
+  body.show-signin .signin{display:block}
+  body.show-signin .app, body.show-signin header.top{display:none}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="demo">
+  <span>Sample screen. The names are made up and nothing is sent.</span>
+  <button id="swap" type="button">See sign-in</button>
+</div>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2f7d5b"/><path d="M14 25l7 7 13-15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      All's Well
+    </div>
+    <button class="help" id="help" type="button">Need help</button>
+  </div>
+</header>
+
+<main class="wrap app">
+  <div class="alert" id="alert" role="alert">
+    <span id="alertText"></span>
+    <button id="alertBtn" type="button" hidden>I'm OK now, cancel the alert</button>
+  </div>
+
+  <h1 class="hello" id="hello">Good morning, Dave</h1>
+  <p class="sub" id="sub">One tap lets everyone know you're fine today.</p>
+
+  <section class="mine" aria-label="Your check-in">
+    <button class="well" id="well" type="button">All's well<small id="wellSmall">Tap to check in</small></button>
+    <p class="last" id="last">Last check-in: <span>yesterday, 8:10 am</span></p>
+    <div class="note" id="note">
+      <label for="noteIn">Add a few words for the group? (optional)</label>
+      <div class="row">
+        <input id="noteIn" maxlength="200" placeholder="Off to the garden…" autocomplete="off">
+        <button class="post" id="notePost" type="button">Post</button>
+      </div>
+    </div>
+  </section>
+
+  <h2>Everyone today</h2>
+  <div class="people" id="people"></div>
+
+  <h2>The group</h2>
+  <div class="row say">
+    <input id="sayIn" maxlength="300" placeholder="Say something…" autocomplete="off" aria-label="Write a post">
+    <button class="post" id="sayPost" type="button">Post</button>
+  </div>
+  <ul class="feed" id="feed"></ul>
+</main>
+
+<main class="wrap signin">
+  <svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2f7d5b"/><path d="M14 25l7 7 13-15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>All's Well</h1>
+  <p>A quick hello with the people who look out for you.</p>
+  <label for="siName">Your first name</label>
+  <input id="siName" placeholder="Dave" autocomplete="off">
+  <label for="siCode">Your sign-in words</label>
+  <input id="siCode" placeholder="maple river 42" autocomplete="off" autocapitalize="none">
+  <button class="go" id="siGo" type="button">Come on in</button>
+  <p class="hint">You only do this once. This phone will remember you.<br>Lost your words? Ask Dave.</p>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var hour = new Date().getHours();
+  $('hello').textContent = (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening') + ', Dave';
+
+  var people = [
+    { n: 'You', i: 'D', ok: false, t: 'not yet' },
+    { n: 'Dot', i: 'D', ok: true, t: '7:42 am' },
+    { n: 'Marge', i: 'M', ok: true, t: '8:15 am' },
+    { n: 'Walt', i: 'W', ok: true, t: '9:03 am' },
+    { n: 'June', i: 'J', ok: false, t: 'not yet' }
+  ];
+  function drawPeople() {
+    var box = $('people'); box.textContent = '';
+    people.forEach(function (p) {
+      var d = document.createElement('div'); d.className = 'p' + (p.ok ? ' ok' : '');
+      var a = document.createElement('div'); a.className = 'av'; a.textContent = p.ok ? '✓' : p.i;
+      var b = document.createElement('b'); b.textContent = p.n;
+      var t = document.createElement('i'); t.textContent = p.t;
+      d.appendChild(a); d.appendChild(b); d.appendChild(t); box.appendChild(d);
+    });
+  }
+  drawPeople();
+
+  var posts = [
+    { who: 'Walt', when: '9:03 am', text: 'Coffee on the porch. 31 degrees and I do not care.', kind: 'well-note' },
+    { who: 'Marge', when: '8:20 am', text: 'Who is bringing the pie on Sunday?' },
+    { who: 'Dot', when: '7:42 am', text: 'Up early. The cardinals are back at the feeder.', kind: 'well-note' },
+    { who: 'June', when: 'Yesterday', text: 'Grandkids left this afternoon. The house is very quiet.' }
+  ];
+  function addPost(p, fresh) {
+    var li = document.createElement('li');
+    li.className = (p.kind || '') + (p.me ? ' me' : '') + (fresh ? ' new' : '');
+    var w = document.createElement('span'); w.className = 'who'; w.textContent = p.who;
+    var t = document.createElement('span'); t.className = 'when'; t.textContent = p.when;
+    var x = document.createElement('p'); x.textContent = p.text;
+    li.appendChild(w); li.appendChild(t); li.appendChild(x);
+    if (fresh) $('feed').insertBefore(li, $('feed').firstChild); else $('feed').appendChild(li);
+    return li;
+  }
+  posts.forEach(function (p) { addPost(p, false); });
+
+  function clock() {
+    return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toLowerCase();
+  }
+
+  // The check-in button
+  var well = $('well');
+  well.addEventListener('click', function () {
+    well.classList.remove('pop'); void well.offsetWidth; well.classList.add('pop', 'done');
+    well.firstChild.nodeValue = "All's well";
+    $('wellSmall').textContent = 'Checked in ✓';
+    $('last').innerHTML = 'Checked in <span>just now. Tap again any time.</span>';
+    $('sub').textContent = 'Thanks. Everyone can see you are fine.';
+    people[0].ok = true; people[0].t = clock(); drawPeople();
+    $('note').classList.add('on');
+    var colors = ['#f2b84b', '#2f7d5b', '#e9805a', '#7fb7e0'];
+    for (var k = 0; k < 14; k++) {
+      var s = document.createElement('span'); s.className = 'spark';
+      var ang = (Math.PI * 2 * k) / 14, r = 7 + Math.random() * 3;
+      s.style.setProperty('--dx', Math.cos(ang) * r + 'rem');
+      s.style.setProperty('--dy', Math.sin(ang) * r + 'rem');
+      s.style.background = colors[k % 4];
+      well.appendChild(s);
+      setTimeout((function (el) { return function () { el.remove(); }; })(s), 950);
+    }
+  });
+  function postNote() {
+    var v = $('noteIn').value.trim(); if (!v) return;
+    addPost({ who: 'You', when: clock(), text: v, kind: 'well-note', me: true }, true);
+    $('noteIn').value = ''; $('note').classList.remove('on');
+  }
+  $('notePost').addEventListener('click', postNote);
+  $('noteIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') postNote(); });
+
+  // A plain post
+  function say() {
+    var v = $('sayIn').value.trim(); if (!v) return;
+    addPost({ who: 'You', when: clock(), text: v, me: true }, true);
+    $('sayIn').value = '';
+  }
+  $('sayPost').addEventListener('click', say);
+  $('sayIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') say(); });
+
+  // Need help: two taps
+  var help = $('help'), armed = false, timer = null, left = 0, sosPost = null;
+  function disarm() {
+    armed = false; clearInterval(timer); help.classList.remove('armed'); help.textContent = 'Need help';
+    if (!sosPost) $('alert').classList.remove('on');
+  }
+  help.addEventListener('click', function () {
+    if (sosPost) return;
+    if (!armed) {
+      armed = true; left = 6; help.classList.add('armed'); help.textContent = 'Tap again · ' + left;
+      $('alertText').textContent = 'Tap the red button once more to alert everyone in the group.';
+      $('alertBtn').hidden = true; $('alert').classList.add('on');
+      timer = setInterval(function () {
+        left--; if (left <= 0) { disarm(); return; }
+        help.textContent = 'Tap again · ' + left;
+      }, 1000);
+      return;
+    }
+    clearInterval(timer); armed = false; help.classList.remove('armed'); help.textContent = 'Alert sent';
+    $('alertText').textContent = 'Everyone in the group has been alerted that you need help. (Sample: nothing was sent.)';
+    $('alertBtn').hidden = false;
+    sosPost = addPost({ who: 'You', when: clock(), text: 'Needs help. Please check on Dave.', kind: 'sos' }, true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  $('alertBtn').addEventListener('click', function () {
+    addPost({ who: 'You', when: clock(), text: 'I am OK now. Thank you all.', me: true }, true);
+    sosPost = null; $('alert').classList.remove('on'); help.textContent = 'Need help';
+  });
+
+  // Sample switch between the two screens
+  function swap() {
+    var on = document.body.classList.toggle('show-signin');
+    $('swap').textContent = on ? 'See the app' : 'See sign-in';
+    window.scrollTo(0, 0);
+  }
+  $('swap').addEventListener('click', swap);
+  $('siGo').addEventListener('click', swap);
+})();
+</script>
+</body>
+</html>
