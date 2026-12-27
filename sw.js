@@ -3,7 +3,9 @@
 // nothing about anyone travels through the phone maker. When a signal arrives, this file asks the
 // engine what is going on, using this phone's own pass (app.js keeps a copy where this file can
 // read it), and picks one of three lines:
-//   someone else is marked Need help   "<Name> needs help"            the emergency alert
+//   someone else is marked Need help   the emergency alert, in Dave's words (12/27), one per person:
+//        they tapped the red button     "<Name> is urgently asking for help"
+//        they missed their check-in     "<Name> hasn't checked in since <day, time>"
 //   otherwise                          "Have you tapped Doing OK today?"   my own missed check-in
 //   the engine can't be reached        "Please open the app"          a phone must show something for every signal
 // The signal doesn't say which it is. So when someone needs help AND my own check-in is overdue, it shows both.
@@ -28,17 +30,27 @@ function askEngine(pass) {
 function linesFor(s, nowMs) {
   if (!s || !s.ok || !Array.isArray(s.people)) return [{ title: APP, body: 'Please open the app and have a look.', tag: 'look' }];
   var mine = { title: APP, body: 'Have you tapped Doing OK today? One tap and all is well.', tag: 'nudge' };
-  var names = s.people.filter(function (p) { return p && p.help_since && !p.me; }).map(function (p) { return p.name; });
-  if (!names.length) return [mine];
-  var out = [{
-    title: names.join(' and ') + (names.length > 1 ? ' need help' : ' needs help'),
-    body: 'Please call or go to them now. Tap to open ' + APP + '.',
-    tag: 'help', help: true
-  }];
+  var out = [];
+  s.people.forEach(function (p, i) {
+    if (!p || !p.help_since || p.me) return;
+    var since = p.help_how === 'missed' ? dayTime(p.last_checkin) : '';
+    out.push(since
+      ? { title: p.name + " hasn't checked in since " + since,
+          body: 'This may be an emergency. They asked to have this sent when this much time goes by. Please call or go to them now.', tag: 'help' + i, help: true }
+      : { title: p.name + ' is urgently asking for help',
+          body: 'This is likely an emergency. Please call or go to them now.', tag: 'help' + i, help: true });
+  });
+  if (!out.length) return [mine];
   // Is my own check-in overdue too? Then this signal may be my own reminder: show it as well.
   var me = s.me || {}, last = Date.parse(me.last_checkin || ''), hours = Number(me.settings && me.settings.start) || 24;
   if (!me.help_since && !isNaN(last) && nowMs >= last + hours * 3600000) out.push(mine);
   return out;
+}
+// "Saturday, 8:10 am" on this phone's own clock; '' if the time can't be read.
+function dayTime(iso) {
+  var d = new Date(iso || '');
+  if (isNaN(d)) return '';
+  return d.toLocaleDateString('en-US', { weekday: 'long' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
 }
 function show(line) {
   var o = { body: line.body, tag: line.tag, icon: 'icon.svg' };
