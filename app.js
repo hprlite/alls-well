@@ -128,6 +128,7 @@
       box(n).checked = on[n - 1] !== false;
       if (n > 1) $('h' + n).value = String(wait[n - 1] == null ? 3 : wait[n - 1]);
     }
+    $('nudgesOff').checked = !!st.nudges_off;
     $('away').checked = !!st.away_until;
     $('awayRow').hidden = !st.away_until;
     $('back').value = st.away_until || inDays(7);
@@ -152,6 +153,15 @@
     box(1).disabled = !on;
     $('nudgeBox').hidden = !(ok && CAN_PUSH);
     $('nudgeOn').hidden = on; $('nudgeTest').hidden = !on; $('nudgeOff').hidden = !on;
+    // The obvious ask on the main screen (Dave, 12/27): nudges are how the app reaches people, so a phone without
+    // them says so right under the button, unless the person turned all nudges off for their account.
+    var allOff = !!(state && state.me.settings && state.me.settings.nudges_off);
+    var said = CAN_PUSH && Notification.permission === 'denied';
+    $('nudgeAsk').hidden = !(ok && !allOff && !on && (CAN_PUSH || iphone));
+    $('nudgeAskGo').hidden = !CAN_PUSH || said;
+    $('nudgeAskText').textContent = !CAN_PUSH ? 'To get nudges on this iPhone, open the app from its Home Screen icon (in Safari: Share, then Add to Home Screen).'
+      : said ? 'This phone said no to notifications. To change that, open the phone\u2019s Settings, then Notifications, then How\u2019s Everyone.'
+      : 'They are how the app reaches you if you miss a check-in, and how you hear right away that a friend needs help.';
     $('what1').textContent = !ok ? 'Not ready yet: phone notifications are still being tested. This step is skipped for now.'
       : !CAN_PUSH ? (iphone ? 'To get nudges on this iPhone, open the app from its Home Screen icon (in Safari: Share, then Add to Home Screen), then come back here.'
         : 'This browser cannot show notifications from the app, so this step is skipped on this phone.')
@@ -169,14 +179,16 @@
     navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); })
       .then(function (sub) { nudgeSub = sub; if (state) drawNudge(); }).catch(function () {});
   }
+  var msgAt = 'nudgeMsg';     // where the turning-on messages show: in My settings, or under the ask on the main screen
   function sendNudge(done) {
-    go({ action: 'nudge_on', endpoint: nudgeSub.endpoint }, function () { drawNudge(); note('nudgeMsg', done); }, function (why) {
-      note('nudgeMsg', why === 'notyet' ? 'Nudges are not switched on for you yet.' : why === 'address' ? 'This phone gave an address the app does not know. Please tell David.' : 'That did not work. Please try again.', true);
+    go({ action: 'nudge_on', endpoint: nudgeSub.endpoint }, function () { drawNudge(); note(msgAt === 'nudgeAskMsg' ? 'appMsg' : msgAt, done); }, function (why) {
+      note(msgAt, why === 'notyet' ? 'Nudges are not switched on for you yet.' : why === 'address' ? 'This phone gave an address the app does not know. Please tell David.' : 'That did not work. Please try again.', true);
     });
   }
   var NUDGE_SAYS = 'It says \u201cHave you tapped Doing OK today?\u201d';
-  $('nudgeOn').addEventListener('click', function () {
-    note('nudgeMsg', 'Asking this phone\u2026');
+  function turnOn(where) {
+    msgAt = where;
+    note(msgAt, 'Asking this phone\u2026');
     Promise.resolve(Notification.requestPermission()).then(function (answer) {
       if (answer !== 'granted') throw new Error('no');
       return navigator.serviceWorker.ready;
@@ -186,12 +198,15 @@
       nudgeSub = sub;
       sendNudge('Nudges are on for this phone. A test nudge is on its way. ' + NUDGE_SAYS);
     }).catch(function (e) {
-      note('nudgeMsg', e && e.message === 'no'
+      note(msgAt, e && e.message === 'no'
         ? 'This phone said no to notifications. To change that, open the phone\u2019s Settings, then Notifications, then How\u2019s Everyone.'
         : 'This phone could not turn nudges on. Please tell David what it said: ' + (e && e.message ? e.message : 'nothing'), true);
+      drawNudge();
     });
-  });
-  $('nudgeTest').addEventListener('click', function () { if (nudgeSub) sendNudge('A test nudge is on its way. ' + NUDGE_SAYS + ' Close the app to see it arrive.'); });
+  }
+  $('nudgeOn').addEventListener('click', function () { turnOn('nudgeMsg'); });
+  $('nudgeAskGo').addEventListener('click', function () { turnOn('nudgeAskMsg'); });
+  $('nudgeTest').addEventListener('click', function () { msgAt = 'nudgeMsg'; if (nudgeSub) sendNudge('A test nudge is on its way. ' + NUDGE_SAYS + ' Close the app to see it arrive.'); });
   $('nudgeOff').addEventListener('click', function () {
     if (!nudgeSub) return;
     var sub = nudgeSub;
@@ -203,7 +218,7 @@
   function readSettingsForm() {
     var on = [], wait = [0];
     for (var n = 1; n <= 5; n++) { on.push(box(n).checked); if (n > 1) wait.push(Number($('h' + n).value)); }
-    return { start: Number($('h0').value), on: on, wait: wait, away_until: $('away').checked ? $('back').value : '', family: $('fam').value };
+    return { start: Number($('h0').value), on: on, wait: wait, away_until: $('away').checked ? $('back').value : '', nudges_off: $('nudgesOff').checked, family: $('fam').value };
   }
   // Anything due in the quiet hours (9 pm to 7 am) waits until 7 am.
   function hold(d) {
@@ -223,7 +238,7 @@
     var f = readSettingsForm(), last = state && state.me.last_checkin ? new Date(state.me.last_checkin) : null;
     var base = last && !isNaN(last) ? last : new Date();
     var hasMail = !!$('em').value.trim(), any = false, away = $('away').checked;
-    var usable = [f.on[0] && nudgeOn(), f.on[1] && hasMail, f.on[2], f.on[3], f.on[4]];
+    var usable = [f.on[0] && nudgeOn() && !f.nudges_off, f.on[1] && hasMail, f.on[2], f.on[3], f.on[4]];
     var at = new Date(base.getTime() + f.start * 36e5);
     for (var i = 0; i < 5; i++) {
       document.getElementById('t' + (i + 1)).classList.toggle('off', !usable[i]);
@@ -236,7 +251,7 @@
       : last ? 'From my last tap (' + sayWhen(base) + '), if I do not tap again:' : 'If I tapped Doing OK right now and then not again:';
   }
   function changed() { dirty = true; $('saved').textContent = ''; $('awayRow').hidden = !$('away').checked; drawPlan(); }
-  ['em', 'fam', 'h0', 'h2', 'h3', 'h4', 'h5', 'away', 'back', 'testTo'].forEach(function (id) { $(id).addEventListener('input', changed); $(id).addEventListener('change', changed); });
+  ['em', 'fam', 'h0', 'h2', 'h3', 'h4', 'h5', 'away', 'back', 'testTo', 'nudgesOff'].forEach(function (id) { $(id).addEventListener('input', changed); $(id).addEventListener('change', changed); });
   for (var t = 1; t <= 5; t++) box(t).addEventListener('change', changed);
   function note(id, text, bad) { var n = $(id); n.textContent = text || ''; n.classList.toggle('bad', !!bad); }
   $('save').addEventListener('click', function () {
@@ -262,6 +277,7 @@
     s.people.forEach(function (p) {
       var row = el('div', 'person'), who = el('div', '', p.me ? p.name + ' (you)' : p.name), btns = el('div', 'btns');
       var bits = [p.locked ? 'locked out' : p.signed_in ? 'signed in' : "added, hasn't signed in yet", p.has_email ? 'has an email' : 'no email yet'];
+      bits.push(p.nudges_off ? 'turned all nudges off' : p.phones ? 'nudges on (' + p.phones + (p.phones > 1 ? ' phones)' : ' phone)') : 'no phone with nudges on');
       if (p.away) bits.push('away');
       who.appendChild(el('span', '', bits.join(' \u00b7 ')));
       row.appendChild(who);

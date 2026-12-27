@@ -46,6 +46,13 @@
   .alert{display:none;background:var(--red-wash);border:2px solid var(--red);color:var(--red-deep);
     border-radius:1rem;padding:.9rem 1rem;margin-top:1rem;font-weight:600}
   .alert.on{display:block}
+  .nudge-ask{background:#fdf1d8;border:2px solid #e2b24a;border-radius:1rem;padding:.9rem 1rem;margin:1rem 0 0}
+  .nudge-ask[hidden]{display:none}
+  .nudge-ask b{display:block;font-size:1.1rem}
+  .nudge-ask p{margin:.3rem 0 0}
+  .nudge-ask button{display:block;width:100%;margin-top:.7rem;padding:.8rem;font:inherit;font-weight:700;font-size:1.05rem;
+    color:#fff;background:#2f7d5b;border:0;border-radius:.8rem}
+  .nudge-ask button[hidden]{display:none}
   .alert button[hidden]{display:none}
   .alert button{display:block;margin-top:.6rem;background:#fff;border:2px solid var(--red);
     color:var(--red-deep);border-radius:.8rem;padding:.6rem .9rem;font-weight:700;min-height:3rem}
@@ -214,6 +221,13 @@
     </div>
   </section>
 
+  <div class="nudge-ask" id="nudgeAsk" hidden>
+    <b>Nudges are off on this phone</b>
+    <p id="nudgeAskText"></p>
+    <button type="button" id="nudgeAskGo">Turn on nudges</button>
+    <p class="small" id="nudgeAskMsg" role="status"></p>
+  </div>
+
   <h2>Everyone</h2>
   <div class="people" id="people"></div>
 
@@ -297,6 +311,11 @@
         <p class="small">The group sees "away" under my name. It switches itself back on that day.</p>
       </div>
 
+      <div class="line">
+        <div><b>Turn off all nudges for me</b><p class="small" style="margin:0">Not recommended. Nudges are how the app reaches you if you miss a check-in, and how you hear right away that a friend needs help. This turns them off on every phone of mine.</p></div>
+        <label class="sw"><input type="checkbox" id="nudgesOff" aria-label="Turn off all nudges for me"><span></span></label>
+      </div>
+
       <div id="testBox" hidden>
         <div class="line" style="display:block">
           <label class="f" for="testTo">While we test: the only addresses that get email</label>
@@ -335,6 +354,6 @@
   <p class="hint">First time? Make up a few words you will remember, like <b>maple river 42</b>. They become yours.<br>You only do this once on each phone. Lost your words? Ask David.</p>
 </main>
 
-<script src="app.js?v=alert1"></script>
+<script src="app.js?v=nudges2"></script>
 </body>
 </html>
