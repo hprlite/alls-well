@@ -69,10 +69,14 @@
     $('hello').textContent = (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening') + ', ' + me.name;
     $('who').textContent = 'Signed in as ' + me.name + '.';
 
+    var mineRow = s.people.filter(function (p) { return p.me; })[0], standby = !!(mineRow && mineRow.standby);
     var done = today(me.last_checkin), well = $('well');
+    // On standby (all five steps off): no Doing OK button, and a few plain lines in its place.
+    well.hidden = standby; $('last').hidden = standby; $('standby').hidden = !standby;
+    if (standby) $('note').classList.remove('on');
     well.classList.toggle('done', done);
     $('wellSmall').textContent = done ? 'Checked in \u2713' : 'Tap to check in';
-    $('sub').textContent = done ? 'Thanks. Everyone can see you are fine.' : 'One tap lets everyone know you are fine today.';
+    $('sub').textContent = standby ? 'You are here for the group.' : done ? 'Thanks. Everyone can see you are fine.' : 'One tap lets everyone know you are fine today.';
     var last = $('last'); last.textContent = '';
     if (me.last_checkin) { last.appendChild(document.createTextNode('Last check-in: ')); last.appendChild(el('span', '', whenLong(me.last_checkin) + (done ? '. Tap again any time.' : ''))); }
     else last.appendChild(el('span', '', 'You have not checked in yet.'));
@@ -80,11 +84,12 @@
 
     var box = $('people'); box.textContent = '';
     s.people.forEach(function (p) {
-      var ok = today(p.last_checkin), gone = !!p.away && !p.help_since;
+      var idle = !!p.standby && !p.help_since;
+      var ok = today(p.last_checkin) && !idle, gone = (!!p.away || idle) && !p.help_since;
       var d = el('div', 'p' + (p.help_since ? ' sos' : gone ? ' away' : ok ? ' ok' : ''));
       d.appendChild(el('div', 'av', p.help_since ? '!' : ok ? '\u2713' : (p.name || '?').charAt(0).toUpperCase()));
       d.appendChild(el('b', '', p.me ? 'You' : p.name));
-      d.appendChild(el('i', '', p.help_since ? 'needs help' : gone ? 'away' : lastSeen(p.last_checkin)));
+      d.appendChild(el('i', '', p.help_since ? 'needs help' : idle ? 'on standby' : gone ? 'away' : lastSeen(p.last_checkin)));
       box.appendChild(d);
     });
 
@@ -150,14 +155,13 @@
   function drawNudge() {
     var ok = !!(state && state.me.nudge_ok), on = nudgeOn();
     var iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    box(1).disabled = !on;
+    // The step 1 switch is never locked: switching all five off is how someone goes on standby, from any phone.
     $('nudgeBox').hidden = !(ok && CAN_PUSH);
     $('nudgeOn').hidden = on; $('nudgeTest').hidden = !on; $('nudgeOff').hidden = !on;
     // The obvious ask on the main screen (Dave, 12/27): nudges are how the app reaches people, so a phone without
-    // them says so right under the button, unless the person turned all nudges off for their account.
-    var allOff = !!(state && state.me.settings && state.me.settings.nudges_off);
+    // them says so right under the button. Even with their own reminders off, a phone needs nudges to hear a friend's emergency.
     var said = CAN_PUSH && Notification.permission === 'denied';
-    $('nudgeAsk').hidden = !(ok && !allOff && !on && (CAN_PUSH || iphone));
+    $('nudgeAsk').hidden = !(ok && !on && (CAN_PUSH || iphone));
     $('nudgeAskGo').hidden = !CAN_PUSH || said;
     $('nudgeAskText').textContent = !CAN_PUSH ? 'To get nudges on this iPhone, open the app from its Home Screen icon (in Safari: Share, then Add to Home Screen).'
       : said ? 'This phone said no to notifications. To change that, open the phone\u2019s Settings, then Notifications, then How\u2019s Everyone.'
@@ -246,8 +250,10 @@
       at = hold(new Date(at.getTime() + f.wait[i] * 36e5));
       list.appendChild(el('li', '', STEP_WORDS[i] + ', ' + sayWhen(at))); any = true;
     }
-    $('planHead').textContent = away ? "While I'm away, nothing happens."
-      : !any ? 'Nothing is switched on: nothing happens if I miss a check-in.'
+    var allOff = !f.on.some(Boolean);
+    $('standbyNote').hidden = !allOff;
+    $('planHead').textContent = allOff ? 'All five are off: I am on standby.' : away ? "While I'm away, nothing happens."
+      : !any ? 'None of the switched-on steps can happen yet, so nothing happens if I miss a check-in.'
       : last ? 'From my last tap (' + sayWhen(base) + '), if I do not tap again:' : 'If I tapped Doing OK right now and then not again:';
   }
   function changed() { dirty = true; $('saved').textContent = ''; $('awayRow').hidden = !$('away').checked; drawPlan(); }
@@ -277,7 +283,9 @@
     s.people.forEach(function (p) {
       var row = el('div', 'person'), who = el('div', '', p.me ? p.name + ' (you)' : p.name), btns = el('div', 'btns');
       var bits = [p.locked ? 'locked out' : p.signed_in ? 'signed in' : "added, hasn't signed in yet", p.has_email ? 'has an email' : 'no email yet'];
-      bits.push(p.nudges_off ? 'turned all nudges off' : p.phones ? 'nudges on (' + p.phones + (p.phones > 1 ? ' phones)' : ' phone)') : 'no phone with nudges on');
+      bits.push(p.phones ? 'nudges on (' + p.phones + (p.phones > 1 ? ' phones)' : ' phone)') : 'no phone with nudges on');
+      if (p.nudges_off) bits.push('own reminders off');
+      if (p.standby) bits.push('on standby');
       if (p.away) bits.push('away');
       who.appendChild(el('span', '', bits.join(' \u00b7 ')));
       row.appendChild(who);
@@ -305,6 +313,7 @@
       setTimeout(function () { go({ action: 'state' }); }, 1500);   // picks up the new row, so its buttons appear
     }, function (why) { note('peopleMsg', why === 'taken' ? 'Someone with that name is already in the group.' : 'That did not work. Please try again.', true); });
   }
+  $('standbyGo').addEventListener('click', function () { $('set').open = true; $('t1').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('addGo').addEventListener('click', addPerson);
   $('addName').addEventListener('keydown', function (e) { if (e.key === 'Enter') addPerson(); });
 

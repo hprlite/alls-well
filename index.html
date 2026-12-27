@@ -46,6 +46,12 @@
   .alert{display:none;background:var(--red-wash);border:2px solid var(--red);color:var(--red-deep);
     border-radius:1rem;padding:.9rem 1rem;margin-top:1rem;font-weight:600}
   .alert.on{display:block}
+  .well[hidden],.last[hidden],.standby[hidden],.warn[hidden]{display:none}
+  .standby{text-align:left;padding:.4rem .2rem}
+  .standby b{display:block;font-size:1.25rem;margin-bottom:.3rem}
+  .standby p{margin:.35rem 0 0}
+  .standby button{display:block;width:100%;margin-top:.8rem;padding:.75rem;font:inherit;font-weight:700;color:#2f7d5b;background:#fff;border:2px solid #2f7d5b;border-radius:.8rem}
+  .warn{background:#fdf1d8;border:2px solid #e2b24a;border-radius:.8rem;padding:.7rem .8rem;margin:.8rem 0 0}
   .nudge-ask{background:#fdf1d8;border:2px solid #e2b24a;border-radius:1rem;padding:.9rem 1rem;margin:1rem 0 0}
   .nudge-ask[hidden]{display:none}
   .nudge-ask b{display:block;font-size:1.1rem}
@@ -212,6 +218,12 @@
   <section class="mine" aria-label="Your check-in">
     <button class="well" id="well" type="button">Doing OK<small id="wellSmall">Tap to check in</small></button>
     <p class="last" id="last"></p>
+    <div class="standby" id="standby" hidden>
+      <b>You are on standby</b>
+      <p>Your own check-ins are not tracked, so there is no Doing OK button and nobody is told if you go quiet.</p>
+      <p>You still see everyone, can post in the group, and hear right away if a friend needs help. The red Need help button still works for you.</p>
+      <button type="button" id="standbyGo">Change this in My settings</button>
+    </div>
     <div class="note" id="note">
       <label for="noteIn">Add a few words for the group? (optional)</label>
       <div class="row">
@@ -289,6 +301,7 @@
         <div class="when"><select id="h5" aria-label="How long after the step before"><option value="0">right away</option><option value="1">1 hour later</option><option value="3" selected>3 hours later</option><option value="6">6 hours later</option><option value="12">12 hours later</option></select></div>
       </div>
 
+      <p class="warn" id="standbyNote" hidden><b>All five are off, so I will be on standby.</b> My Doing OK check-ins will not be tracked: the button goes away and nobody is told if I go quiet. I still see the group, can post, and hear if a friend needs help. Under my name the others see "on standby".</p>
       <div class="plan" aria-live="polite">
         <b id="planHead"></b>
         <ol id="plan"></ol>
@@ -312,8 +325,8 @@
       </div>
 
       <div class="line">
-        <div><b>Turn off all nudges for me</b><p class="small" style="margin:0">Not recommended. Nudges are how the app reaches you if you miss a check-in, and how you hear right away that a friend needs help. This turns them off on every phone of mine.</p></div>
-        <label class="sw"><input type="checkbox" id="nudgesOff" aria-label="Turn off all nudges for me"><span></span></label>
+        <div><b>Turn off my own reminder nudges</b><p class="small" style="margin:0">Not recommended. These nudges are how the app reaches me if I miss a check-in, and they tell me what has happened at each step. This turns them off on every phone of mine. I still get a buzz if a friend needs help.</p></div>
+        <label class="sw"><input type="checkbox" id="nudgesOff" aria-label="Turn off my own reminder nudges"><span></span></label>
       </div>
 
       <div id="testBox" hidden>
@@ -354,6 +367,6 @@
   <p class="hint">First time? Make up a few words you will remember, like <b>maple river 42</b>. They become yours.<br>You only do this once on each phone. Lost your words? Ask David.</p>
 </main>
 
-<script src="app.js?v=nudges2"></script>
+<script src="app.js?v=standby3"></script>
 </body>
 </html>
