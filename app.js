@@ -12,7 +12,15 @@
   var nudgeSub = null;        // this phone's notification address, once nudges are on for it
 
   function getPass() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
-  function setPass(v) { try { if (v) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch (e) {} }
+  function setPass(v) { try { if (v) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch (e) {} keepPass(v); }
+  // A copy of the pass where the background part (sw.js) can read it: when a nudge arrives it asks the engine
+  // whether someone needs help. Same phone, same app only; signing out removes it.
+  function keepPass(v) {
+    try {
+      if (!('caches' in window)) return;
+      caches.open('hows-everyone-pass').then(function (c) { return v ? c.put('./pass-for-nudges', new Response(v)) : c.delete('./pass-for-nudges'); }).catch(function () {});
+    } catch (e) {}
+  }
 
   function ask(body) {
     body.pass = getPass();
@@ -125,6 +133,11 @@
     $('back').value = st.away_until || inDays(7);
     $('testBox').hidden = !me.admin;
     if (me.admin) $('testTo').value = me.test_mail_to || '';
+    $('fam').value = st.family || '';
+    var famCount = st.family ? st.family.split(',').length : 0;
+    $('famNote').textContent = famCount && (me.family_on || 0) < famCount
+      ? 'Saved. Email is not switched on for ' + (me.family_on ? 'some of these addresses' : 'these addresses') + ' yet, so for now they are skipped.'
+      : 'Only emailed if I am marked as Need help. They do not need the app. The others never see these.';
     $('emNote').textContent = me.email && !me.mail_on
       ? 'Saved. Email is not switched on for this address yet, so the email steps are skipped for now.'
       : 'Only used for the messages below. The others never see it.';
@@ -142,7 +155,7 @@
     $('what1').textContent = !ok ? 'Not ready yet: phone notifications are still being tested. This step is skipped for now.'
       : !CAN_PUSH ? (iphone ? 'To get nudges on this iPhone, open the app from its Home Screen icon (in Safari: Share, then Add to Home Screen), then come back here.'
         : 'This browser cannot show notifications from the app, so this step is skipped on this phone.')
-      : on ? 'A notification on this phone from the app. Nobody else sees it. Nudges are on for this phone.'
+      : on ? 'A notification on this phone from the app. Nobody else sees it. Nudges are on for this phone, and it will also buzz if someone else needs help.'
       : 'A notification on my phone from the app. Nobody else sees it. Each phone is turned on by itself:';
     drawPlan();
   }
@@ -190,7 +203,7 @@
   function readSettingsForm() {
     var on = [], wait = [0];
     for (var n = 1; n <= 5; n++) { on.push(box(n).checked); if (n > 1) wait.push(Number($('h' + n).value)); }
-    return { start: Number($('h0').value), on: on, wait: wait, away_until: $('away').checked ? $('back').value : '' };
+    return { start: Number($('h0').value), on: on, wait: wait, away_until: $('away').checked ? $('back').value : '', family: $('fam').value };
   }
   // Anything due in the quiet hours (9 pm to 7 am) waits until 7 am.
   function hold(d) {
@@ -223,7 +236,7 @@
       : last ? 'From my last tap (' + sayWhen(base) + '), if I do not tap again:' : 'If I tapped Doing OK right now and then not again:';
   }
   function changed() { dirty = true; $('saved').textContent = ''; $('awayRow').hidden = !$('away').checked; drawPlan(); }
-  ['em', 'h0', 'h2', 'h3', 'h4', 'h5', 'away', 'back', 'testTo'].forEach(function (id) { $(id).addEventListener('input', changed); $(id).addEventListener('change', changed); });
+  ['em', 'fam', 'h0', 'h2', 'h3', 'h4', 'h5', 'away', 'back', 'testTo'].forEach(function (id) { $(id).addEventListener('input', changed); $(id).addEventListener('change', changed); });
   for (var t = 1; t <= 5; t++) box(t).addEventListener('change', changed);
   function note(id, text, bad) { var n = $(id); n.textContent = text || ''; n.classList.toggle('bad', !!bad); }
   $('save').addEventListener('click', function () {
@@ -235,7 +248,8 @@
     dirty = false;
     go(body, function () { note('saved', 'Saved.'); }, function (why) {
       dirty = true;
-      note('saved', why === 'email' ? 'That email address does not look right.' : 'That did not save. Please try again.', true);
+      note('saved', why === 'email' ? 'That email address does not look right.'
+        : why === 'family' ? 'Check the family addresses: up to five, with a comma or a space between them.' : 'That did not save. Please try again.', true);
     });
   });
 
@@ -358,5 +372,6 @@
   document.addEventListener('visibilitychange', refresh);
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(findNudge).catch(function () {});
+  keepPass(getPass());   // a phone that signed in before this was added gets its copy now
   if (getPass()) go({ action: 'state' }); else showSignin(true);
 })();

@@ -271,7 +271,7 @@
       <div class="tier" id="t5">
         <div class="num">5</div><b>Mark me as Need help</b>
         <label class="sw"><input type="checkbox" checked data-t="5" aria-label="Mark me as Need help"><span></span></label>
-        <p class="what" id="what5">The same as if I had tapped the red button: the red banner for everyone, and an email to the others.</p>
+        <p class="what" id="what5">The same as if I had tapped the red button. The full alert: the red banner for everyone, an email to the others, a buzz on their phones, and an email to my family below.</p>
         <div class="when"><select id="h5" aria-label="How long after the step before"><option value="0">right away</option><option value="1">1 hour later</option><option value="3" selected>3 hours later</option><option value="6">6 hours later</option><option value="12">12 hours later</option></select></div>
       </div>
 
@@ -280,6 +280,12 @@
         <ol id="plan"></ol>
       </div>
       <p class="small">Nothing goes out between 9 pm and 7 am. It waits for morning. Tapping Doing OK at any point stops it all and starts the clock again.</p>
+
+      <div class="line" style="display:block">
+        <label class="f" for="fam">Family to tell if I need help</label>
+        <input id="fam" type="text" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="daughter@example.com, son@example.com">
+        <p class="small" id="famNote">Only emailed if I am marked as Need help. They do not need the app. The others never see these.</p>
+      </div>
 
       <div class="line">
         <div><b>I'm away</b><p class="small" style="margin:0">Pause all five until I'm back.</p></div>
@@ -329,6 +335,6 @@
   <p class="hint">First time? Make up a few words you will remember, like <b>maple river 42</b>. They become yours.<br>You only do this once on each phone. Lost your words? Ask David.</p>
 </main>
 
-<script src="app.js?v=nudge1"></script>
+<script src="app.js?v=alert1"></script>
 </body>
 </html>
