@@ -37,8 +37,8 @@ const people = (...help) => ['June', 'Dot', 'Fern'].map((name, i) => ({ name, me
   await t('someone missed their check-in: since when, on this phone\'s clock', async () => {
     const ppl = people('Dot'); Object.assign(ppl[1], { help_how: 'missed', last_checkin: '2026-12-26T08:10:00' });
     const p = await phone({ pass: 'P', answer: { ok: true, people: ppl } });
-    assert.equal(p.shown[0].title, "Dot hasn't checked in since Saturday, 8:10 am");
-    assert.equal(p.shown[0].body, 'This may be an emergency. They asked to have this sent when this much time goes by. Please call or go to them now.');
+    assert.equal(p.shown[0].title, "Dot hasn't checked in");
+    assert.equal(p.shown[0].body, 'Not since Sat, 8:10 am. This may be an emergency. They asked to have this sent when this much time goes by. Please call or go to them now.');
     ppl[1].last_checkin = '';                                              // no time to show: the plain urgent line
     assert.equal((await phone({ pass: 'P', answer: { ok: true, people: ppl } })).shown[0].title, 'Dot is urgently asking for help');
   });

@@ -48,8 +48,9 @@ function linesFor(s, nowMs) {
     if (!p || !p.help_since || p.me) return;
     var since = p.help_how === 'missed' ? dayTime(p.last_checkin) : '';
     out.push(since
-      ? { title: p.name + " hasn't checked in since " + since,
-          body: 'This may be an emergency. They asked to have this sent when this much time goes by. Please call or go to them now.', tag: 'help' + i, help: true }
+      // The day and time lead the body: a lock screen cuts a long title short (seen on Dave's iPhone, 12/27).
+      ? { title: p.name + " hasn't checked in",
+          body: 'Not since ' + since + '. This may be an emergency. They asked to have this sent when this much time goes by. Please call or go to them now.', tag: 'help' + i, help: true }
       : { title: p.name + ' is urgently asking for help',
           body: 'This is likely an emergency. Please call or go to them now.', tag: 'help' + i, help: true });
   });
@@ -59,11 +60,11 @@ function linesFor(s, nowMs) {
   if (step > 0 || (!me.help_since && !isNaN(last) && nowMs >= last + hours * 3600000)) out.push(mine);
   return out;
 }
-// "Saturday, 8:10 am" on this phone's own clock; '' if the time can't be read.
+// "Sat, 8:10 am" on this phone's own clock; '' if the time can't be read.
 function dayTime(iso) {
   var d = new Date(iso || '');
   if (isNaN(d)) return '';
-  return d.toLocaleDateString('en-US', { weekday: 'long' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
+  return d.toLocaleDateString('en-US', { weekday: 'short' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
 }
 function show(line) {
   var o = { body: line.body, tag: line.tag, icon: 'icon.svg' };
