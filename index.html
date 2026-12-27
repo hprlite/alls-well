@@ -189,6 +189,25 @@
   .addrow{display:flex;gap:.5rem;margin-top:.7rem}
   .addrow input{flex:1;min-width:0}
   .addrow button{background:var(--green);color:#fff;border:0;border-radius:.8rem;font-weight:700;padding:0 1rem;min-height:3rem}
+  /* Groups */
+  .gname{margin:.15rem 0 0;font-size:.95rem;font-weight:600;color:var(--green-deep)}
+  .tabs{display:flex;gap:.5rem;overflow-x:auto;padding:.9rem .15rem .2rem;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:none;position:relative;max-width:14rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff;border:2px solid var(--line);
+    border-radius:2rem;padding:.5rem 1.05rem;min-height:2.9rem;font-weight:700;font-size:.95rem}
+  .tabs button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+  .tabs .dot{display:inline-block;width:.75rem;height:.75rem;border-radius:50%;background:var(--red);border:2px solid #fff;margin-left:.45rem;vertical-align:.02em}
+  .gset{border:1px solid var(--line);border-radius:1rem;padding:.2rem .9rem .9rem;margin-top:.7rem;background:#fff}
+  .gset h3{margin:.8rem 0 0;font-size:1.05rem}
+  .gset .line:first-of-type{border-top:0;margin-top:0}
+  .addcol{display:grid;gap:.5rem;margin-top:.7rem}
+  .addcol button{background:var(--green);color:#fff;border:0;border-radius:.8rem;font-weight:700;min-height:3rem}
+  .person>div:first-child{min-width:0;overflow-wrap:anywhere}
+  .rename{display:flex;gap:.5rem;flex:1}
+  .rename input{flex:1;min-width:0}
+  .away-from{background:var(--card);border:1px solid var(--line);border-radius:1.2rem;padding:1.1rem;margin-top:1rem}
+  .away-from b{display:block;font-size:1.2rem}
+  .away-from p{margin:.35rem 0 0}
   [hidden]{display:none!important}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -212,10 +231,18 @@
     <button id="alertBtn" type="button" hidden>I'm OK now, cancel the alert</button>
   </div>
 
+  <div class="tabs" id="tabs" role="group" aria-label="Your groups" hidden></div>
+
   <h1 class="hello" id="hello">Hello</h1>
+  <p class="gname" id="gname"></p>
   <p class="sub" id="sub">One tap lets everyone know you're fine today.</p>
 
-  <section class="mine" aria-label="Your check-in">
+  <section class="away-from" id="noGroup" hidden>
+    <b>You are not in a group right now</b>
+    <p>So there is nobody here to see a check-in or a post, and nobody is told if you go quiet. When someone adds you to a group, it shows up here by itself.</p>
+  </section>
+
+  <section class="mine" id="mine" aria-label="Your check-in">
     <button class="well" id="well" type="button">Doing OK<small id="wellSmall">Tap to check in</small></button>
     <p class="last" id="last"></p>
     <div class="standby" id="standby" hidden>
@@ -240,15 +267,17 @@
     <p class="small" id="nudgeAskMsg" role="status"></p>
   </div>
 
+  <div id="groupPart">
   <h2>Everyone</h2>
   <div class="people" id="people"></div>
 
-  <h2>The group</h2>
+  <h2 id="feedHead">The group</h2>
   <div class="row say">
     <input id="sayIn" maxlength="300" placeholder="Say something…" autocomplete="off" aria-label="Write a post">
     <button class="post" id="sayPost" type="button">Post</button>
   </div>
   <ul class="feed" id="feed"></ul>
+  </div>
   <p class="msg" id="appMsg" role="status"></p>
 
   <details class="set" id="set">
@@ -256,7 +285,7 @@
     <div class="in">
       <label class="f" for="em">My email</label>
       <input id="em" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="name@example.com">
-      <p class="small" id="emNote">Only used for the messages below. The others never see it.</p>
+      <p class="small" id="emNote">What I sign in with, and where my reminders go. Only the organizer of my group can see it.</p>
 
       <p class="start">If I haven't tapped Doing OK in
         <select id="h0" aria-label="How long without a tap before the steps start">
@@ -339,16 +368,45 @@
 
       <button class="save" id="save" type="button">Save</button>
       <p class="saved" id="saved" role="status"></p>
+
+      <div id="groupSets" hidden>
+        <p class="start" id="groupSetsHead">My groups</p>
+        <p class="small">These save as soon as I tap them.</p>
+        <div id="groupSetList"></div>
+        <p class="saved" id="groupSetMsg" role="status"></p>
+      </div>
     </div>
   </details>
 
   <details class="set" id="peopleBox" hidden>
-    <summary>People</summary>
+    <summary id="peopleHead">People</summary>
     <div class="in">
-      <p class="small" style="margin:0 0 .5rem">Only you see this. Add someone just before they sign in: the first sign-in for a name sets its words.</p>
+      <p class="small" style="margin:0 0 .5rem">You are an organizer of this group, so you see this box and everyone's email address. The others do not.</p>
       <div id="peopleList"></div>
-      <div class="addrow"><input id="addName" type="text" maxlength="40" placeholder="First name" aria-label="First name to add" autocomplete="off" autocapitalize="words"><button id="addGo" type="button">Add</button></div>
+      <p class="start">Add someone</p>
+      <div class="addcol">
+        <input id="addName" type="text" maxlength="40" placeholder="First name" aria-label="First name to add" autocomplete="off" autocapitalize="words">
+        <input id="addEmail" type="email" maxlength="120" placeholder="Their email address" aria-label="Email address to add" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <button id="addGo" type="button">Add to this group</button>
+      </div>
+      <p class="small">Nothing is sent to them. They sign in with that address and make up their own sign-in words the first time, so add someone just before they do.</p>
       <p class="saved" id="peopleMsg" role="status"></p>
+    </div>
+  </details>
+
+  <details class="set" id="groupsBox" hidden>
+    <summary>Groups</summary>
+    <div class="in">
+      <p class="small" style="margin:0 0 .5rem">Only you see this. A group's people and posts show only to the people in it.</p>
+      <div id="groupList"></div>
+      <p class="start">Start a group</p>
+      <div class="addcol">
+        <input id="newGroup" type="text" maxlength="40" placeholder="Name of the group" aria-label="Name of the new group" autocomplete="off" autocapitalize="words">
+        <input id="orgName" type="text" maxlength="40" placeholder="Its organizer's first name" aria-label="First name of the organizer" autocomplete="off" autocapitalize="words">
+        <input id="orgEmail" type="email" maxlength="120" placeholder="The organizer's email address" aria-label="Email address of the organizer" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <button id="groupGo" type="button">Start this group</button>
+      </div>
+      <p class="saved" id="groupMsg" role="status"></p>
     </div>
   </details>
   <p class="foot"><span id="who"></span> <button id="out" type="button">Sign out of this phone</button></p>
@@ -358,15 +416,15 @@
   <svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2f7d5b"/><path d="M14 25l7 7 13-15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <h1>How's Everyone</h1>
   <p>A quick hello with the people who look out for you.</p>
-  <label for="siName">Your first name</label>
-  <input id="siName" autocomplete="off" autocapitalize="words">
+  <label for="siEmail">Your email address</label>
+  <input id="siEmail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false">
   <label for="siCode">Your sign-in words</label>
   <input id="siCode" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
   <button class="go" id="siGo" type="button">Come on in</button>
   <p class="msg" id="siMsg" role="alert"></p>
-  <p class="hint">First time? Make up a few words you will remember, like <b>maple river 42</b>. They become yours.<br>You only do this once on each phone. Lost your words? Ask David.</p>
+  <p class="hint">First time? Make up a few words you will remember, like <b>maple river 42</b>. They become yours.<br>You only do this once on each phone. Lost your words? Ask the person who added you.</p>
 </main>
 
-<script src="app.js?v=standby3"></script>
+<script src="app.js?v=groups1"></script>
 </body>
 </html>

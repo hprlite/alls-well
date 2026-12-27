@@ -2,10 +2,11 @@
 // It shows the phone's notifications. The engine sends an empty signal, with no words in it, so
 // nothing about anyone travels through the phone maker. When a signal arrives, this file asks the
 // engine what is going on, using this phone's own pass (app.js keeps a copy where this file can
-// read it), and picks one of three lines:
-//   someone else is marked Need help   the emergency alert, in Dave's words (12/27), one per person:
+// read it), and picks one of these lines:
+//   someone else is marked Need help, in any of my groups   the emergency alert, in Dave's words (12/27), one per person:
 //        they tapped the red button     "<Name> is urgently asking for help"
 //        they missed their check-in     "<Name> hasn't checked in since <day, time>"
+//   someone's group was just told, or emailed (steps 3 and 4), and I left that buzz on: "<Name> hasn't checked in"
 //   otherwise                          my own missed check-in: what the last step was (Dave, 12/27: the person
 //                                      whose check-in is missed gets a buzz at every step, saying what just happened)
 //   the engine can't be reached        "Please open the app"          a phone must show something for every signal
@@ -40,20 +41,24 @@ var MINE = [
 ];
 // What to show for the engine's answer: one line, or two. Kept apart so it can be tested (test/sw.test.js).
 function linesFor(s, nowMs) {
-  if (!s || !s.ok || !Array.isArray(s.people)) return [{ title: APP, body: 'Please open the app and have a look.', tag: 'look' }];
+  if (!s || !s.ok || !Array.isArray(s.alerts)) return [{ title: APP, body: 'Please open the app and have a look.', tag: 'look' }];
   var me = s.me || {}, step = Math.min(5, Math.max(0, Number(me.steps_done) || 0));
   var mine = MINE[step] || MINE[0];
   var out = [];
-  s.people.forEach(function (p, i) {
-    if (!p || !p.help_since || p.me) return;
-    var since = p.help_how === 'missed' ? dayTime(p.last_checkin) : '';
-    out.push(since
-      // The day and time lead the body: a lock screen cuts a long title short (seen on Dave's iPhone, 12/27).
+  // alerts: anyone in any of my groups I should hear about, whichever group the app last showed. The engine picks them.
+  s.alerts.forEach(function (p) {
+    if (!p || !p.name) return;
+    var since = p.how === 'asked' ? '' : dayTime(p.last_checkin), tag = p.name + (p.group ? '-' + p.group : '');
+    // The day and time lead the body: a lock screen cuts a long title short (seen on Dave's iPhone, 12/27).
+    if (p.how === 'late') out.push({ title: p.name + " hasn't checked in",
+      body: (since ? 'Not since ' + since + '. ' : '') + (p.step === 4 ? 'Friends were just emailed.' : 'The group has been told.') + ' Can you check on them?', tag: 'late-' + tag });
+    else out.push(since
       ? { title: p.name + " hasn't checked in",
-          body: 'Not since ' + since + '. This may be an emergency. They asked to have this sent when this much time goes by. Please call or go to them now.', tag: 'help' + i, help: true }
+          body: 'Not since ' + since + '. This may be an emergency. They asked to have this sent when this much time goes by. Please call or go to them now.', tag: 'help-' + tag, help: true }
       : { title: p.name + ' is urgently asking for help',
-          body: 'This is likely an emergency. Please call or go to them now.', tag: 'help' + i, help: true });
+          body: 'This is likely an emergency. Please call or go to them now.', tag: 'help-' + tag, help: true });
   });
+  out.sort(function (a, b) { return (b.help ? 1 : 0) - (a.help ? 1 : 0); });
   if (!out.length) return [mine];
   // Are my own steps running too, or my check-in overdue? Then this signal may be about me: show my line as well.
   var last = Date.parse(me.last_checkin || ''), hours = Number(me.settings && me.settings.start) || 24;

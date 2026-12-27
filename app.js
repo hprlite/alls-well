@@ -3,7 +3,8 @@
   var API = 'https://n8n-ja2h.srv1857775.hstgr.cloud/webhook/checkin-app';
   var KEY = 'checkin-pass';
   var $ = function (id) { return document.getElementById(id); };
-  var state = null, busy = false, armed = false, armTimer = null;
+  var state = null, armed = false, armTimer = null, helpFailed = false;
+  var GROUP = 'checkin-group';   // which group this phone was last showing
   var dirty = false;          // My settings has changes that are not saved yet: a refresh must not wipe them
   // The phone nudge (step 1). The engine says who may turn it on (me.nudge_ok); this phone must be able to show notifications.
   // PUSH_KEY is the public half of the engine's key pair: not a secret, every phone that turns nudges on is handed it.
@@ -22,10 +23,17 @@
     } catch (e) {}
   }
 
+  function getGroup() { try { return Number(localStorage.getItem(GROUP)) || 0; } catch (e) { return state ? state.group : 0; } }
+  function setGroup(v) { try { localStorage.setItem(GROUP, String(v || 0)); } catch (e) {} }
+
   function ask(body) {
     body.pass = getPass();
-    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-      .then(function (r) { if (!r.ok) throw new Error('The engine answered ' + r.status); return r.json(); });
+    if (body.group == null) body.group = getGroup();
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);   // no answer in 20 seconds counts as not reached
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('The engine answered ' + r.status); return r.json(); })
+      .then(function (r) { clearTimeout(timer); return r; }, function (e) { clearTimeout(timer); throw e; });
   }
 
   function showSignin(on) {
@@ -65,11 +73,20 @@
 
   function render(s, celebrate) {
     state = s;
-    var me = s.me, hour = new Date().getHours();
+    s.groups = s.groups || []; s.alerts = s.alerts || [];
+    var me = s.me, many = s.groups.length > 1, here = groupHere(s), none = !here;
+    setGroup(s.group);
+    drawTabs(s, many);
+    $('gname').textContent = many || none ? '' : here.name;
+    $('noGroup').hidden = !none; $('mine').hidden = none; $('groupPart').hidden = none; $('sub').hidden = none;
+    $('help').hidden = none;       // with no group there is nobody for it to reach
+    $('feedHead').textContent = here && here.name ? here.name : 'The group';
+    var hour = new Date().getHours();
     $('hello').textContent = (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening') + ', ' + me.name;
     $('who').textContent = 'Signed in as ' + me.name + '.';
 
-    var mineRow = s.people.filter(function (p) { return p.me; })[0], standby = !!(mineRow && mineRow.standby);
+    // Standby everywhere: all five steps off. On standby in one group only, the button stays: the other groups still count on it.
+    var standby = (me.settings && me.settings.on || []).length > 0 && !me.settings.on.some(Boolean);
     var done = today(me.last_checkin), well = $('well');
     // On standby (all five steps off): no Doing OK button, and a few plain lines in its place.
     well.hidden = standby; $('last').hidden = standby; $('standby').hidden = !standby;
@@ -77,6 +94,8 @@
     well.classList.toggle('done', done);
     $('wellSmall').textContent = done ? 'Checked in \u2713' : 'Tap to check in';
     $('sub').textContent = standby ? 'You are here for the group.' : done ? 'Thanks. Everyone can see you are fine.' : 'One tap lets everyone know you are fine today.';
+    if (many && !standby) $('sub').textContent += done ? '' : ' It counts for all your groups.';
+    if (here && here.standby && !standby) $('sub').textContent += ' You are on standby in ' + here.name + '.';
     var last = $('last'); last.textContent = '';
     if (me.last_checkin) { last.appendChild(document.createTextNode('Last check-in: ')); last.appendChild(el('span', '', whenLong(me.last_checkin) + (done ? '. Tap again any time.' : ''))); }
     else last.appendChild(el('span', '', 'You have not checked in yet.'));
@@ -103,23 +122,83 @@
       feed.appendChild(li);
     });
 
-    // Help: mine, or someone else's
-    var others = s.people.filter(function (p) { return p.help_since && !p.me; });
+    // Help: mine, or someone else's, in whichever of my groups (s.alerts covers them all)
+    var others = s.alerts.filter(function (a) { return a.how === 'asked' || a.how === 'missed'; });
     var alertBox = $('alert'), help = $('help');
     if (me.help_since) {
-      $('alertText').textContent = 'Everyone in the group can see that you need help.';
+      helpFailed = false;
+      $('alertText').textContent = none ? 'You are marked as needing help.' : 'Everyone in ' + (many ? 'your groups' : 'the group') + ' can see that you need help.';
       $('alertBtn').hidden = false; alertBox.classList.add('on'); help.textContent = 'Alert sent';
     } else if (!armed) {
       help.textContent = 'Need help';
-      if (others.length) {
-        $('alertText').textContent = others.map(function (p) { return p.name; }).join(' and ') + (others.length > 1 ? ' need' : ' needs') + ' help. Please check on them.';
+      if (helpFailed) { /* leave the words that say the alert did not go out */ }
+      else if (others.length) {
+        $('alertText').textContent = others.map(function (a) { return a.name + (many && a.group && a.group !== here.name ? ' (' + a.group + ')' : ''); }).join(' and ')
+          + (others.length > 1 ? ' need' : ' needs') + ' help. Please check on them.';
         $('alertBtn').hidden = true; alertBox.classList.add('on');
       } else alertBox.classList.remove('on');
     }
 
     if (!dirty) fillSettings(me);
     drawPlan();
+    drawGroupSets(s);
     drawPeople(s);
+    drawGroups(s);
+  }
+
+  // ---- Groups: the row of names, and my own switches for each ----
+  function groupHere(s) { return (s.groups || []).filter(function (g) { return g.id === s.group; })[0] || null; }
+  // Rebuild a box only when what it shows has changed: a tap that lands while a box is being rebuilt is lost.
+  var drawn = {};
+  function sameAs(id, what) { var k = JSON.stringify(what); if (drawn[id] === k) return true; drawn[id] = k; return false; }
+  function drawTabs(s, many) {
+    var t = $('tabs'), at = t.scrollLeft; t.hidden = !many;
+    if (sameAs('tabs', s.groups.map(function (g) { return [g.id, g.name, g.help, g.id === s.group]; }))) return;
+    t.textContent = '';
+    if (!many) return;
+    s.groups.forEach(function (g) {
+      var b = el('button', '', g.name); b.type = 'button'; b.setAttribute('aria-pressed', String(g.id === s.group));
+      if (g.help) { b.appendChild(el('span', 'dot')); b.setAttribute('aria-label', g.name + ', someone needs help'); }
+      b.addEventListener('click', function () { if (state && g.id !== state.group) showGroup(g.id); });
+      t.appendChild(b);
+    });
+    t.scrollLeft = at;
+  }
+  function showGroup(id) { note('peopleMsg', ''); go({ action: 'state', group: id }); }
+  var SWITCHES = [
+    ['standby', 'On standby in this group', 'If I miss a check-in, this group is not told. The red Need help button still reaches them.'],
+    ['buzz3', 'Buzz me when the group is told', 'A buzz on my phone when a post says someone here has not checked in.'],
+    ['buzz4', 'Buzz me when friends are emailed', 'A buzz on my phone at the next step, when everyone is emailed about them.']
+  ];
+  var setBoxes = {};
+  function drawGroupSets(s) {
+    $('groupSets').hidden = !s.groups.length;
+    $('groupSetsHead').textContent = s.groups.length > 1 ? 'My groups' : 'My group';
+    var list = $('groupSetList');
+    if (sameAs('groupSets', s.groups.map(function (g) { return [g.id, g.name]; }))) {
+      // The same groups: only set the switches, and not while a tap on one is still on its way.
+      if (!waiting.some(function (w) { return w.args[0].action === 'group_set'; })) s.groups.forEach(function (g) { SWITCHES.forEach(function (w) { setBoxes[g.id][w[0]].checked = !!g[w[0]]; }); });
+      return;
+    }
+    list.textContent = ''; setBoxes = {};
+    s.groups.forEach(function (g) {
+      var card = el('div', 'gset'), boxes = setBoxes[g.id] = {};
+      card.appendChild(el('h3', '', g.name));
+      SWITCHES.forEach(function (w) {
+        var line = el('div', 'line'), words = el('div'), lab = el('label', 'sw'), i = el('input');
+        words.appendChild(el('b', '', w[1])); words.appendChild(el('p', 'small', w[2]));
+        i.type = 'checkbox'; i.checked = !!g[w[0]]; i.setAttribute('aria-label', w[1] + ': ' + g.name); boxes[w[0]] = i;
+        i.addEventListener('change', function () {
+          note('groupSetMsg', 'Saving\u2026');
+          go({ action: 'group_set', group: g.id, standby: boxes.standby.checked, buzz3: boxes.buzz3.checked, buzz4: boxes.buzz4.checked },
+            function () { note('groupSetMsg', 'Saved.'); },
+            function () { if (state) drawGroupSets(state); note('groupSetMsg', 'That did not save. Please try again.', true); });
+        });
+        lab.appendChild(i); lab.appendChild(el('span')); line.appendChild(words); line.appendChild(lab); card.appendChild(line);
+      });
+      card.appendChild(el('p', 'small', 'If someone needs help, my phone always buzzes.'));
+      list.appendChild(card);
+    });
   }
 
   // ---- My settings: my email, the wait, the five steps, away ----
@@ -146,7 +225,10 @@
       : 'Only emailed if I am marked as Need help. They do not need the app. The others never see these.';
     $('emNote').textContent = me.email && !me.mail_on
       ? 'Saved. Email is not switched on for this address yet, so the email steps are skipped for now.'
-      : 'Only used for the messages below. The others never see it.';
+      : 'What I sign in with, and where my reminders go. Only the organizer of my group can see it.';
+    var more = state && state.groups.length > 1;
+    $('what3').textContent = more ? 'A post in each of my groups, except where I am on standby.' : 'A post in the group. It also buzzes the phones of friends who want to know this early.';
+    $('what4').textContent = more ? 'An email to everyone in my groups, except where I am on standby, asking someone to check on me.' : 'An email to everyone else in the group, asking someone to check on me.';
     drawNudge();
   }
 
@@ -241,8 +323,10 @@
     var list = $('plan'); list.textContent = '';
     var f = readSettingsForm(), last = state && state.me.last_checkin ? new Date(state.me.last_checkin) : null;
     var base = last && !isNaN(last) ? last : new Date();
+    var inGroup = !!(state && state.groups.length), told = inGroup && state.groups.some(function (g) { return !g.standby; });   // is there a group to tell?
     var hasMail = !!$('em').value.trim(), any = false, away = $('away').checked;
-    var usable = [f.on[0] && nudgeOn() && !f.nudges_off, f.on[1] && hasMail, f.on[2], f.on[3], f.on[4]];
+    var usable = [f.on[0] && nudgeOn() && !f.nudges_off, f.on[1] && hasMail, f.on[2] && told, f.on[3] && told, f.on[4]];
+    if (!inGroup) usable = [false, false, false, false, false];
     var at = new Date(base.getTime() + f.start * 36e5);
     for (var i = 0; i < 5; i++) {
       document.getElementById('t' + (i + 1)).classList.toggle('off', !usable[i]);
@@ -253,6 +337,7 @@
     var allOff = !f.on.some(Boolean);
     $('standbyNote').hidden = !allOff;
     $('planHead').textContent = allOff ? 'All five are off: I am on standby.' : away ? "While I'm away, nothing happens."
+      : !inGroup ? 'I am not in a group right now, so nothing happens if I miss a check-in.'
       : !any ? 'None of the switched-on steps can happen yet, so nothing happens if I miss a check-in.'
       : last ? 'From my last tap (' + sayWhen(base) + '), if I do not tap again:' : 'If I tapped Doing OK right now and then not again:';
   }
@@ -269,20 +354,25 @@
     dirty = false;
     go(body, function () { note('saved', 'Saved.'); }, function (why) {
       dirty = true;
-      note('saved', why === 'email' ? 'That email address does not look right.'
+      note('saved', why === 'email' ? 'Please check your email address. You need one: it is what you sign in with.'
+        : why === 'taken' ? 'Someone else already uses that email address.'
         : why === 'family' ? 'Check the family addresses: up to five, with a comma or a space between them.' : 'That did not save. Please try again.', true);
     });
   });
 
-  // ---- The People box: only the person who runs the group sees it ----
+  // ---- The People box: an organizer sees it, for the group on the screen ----
   var sure = '';   // which button is waiting for its second tap
   function drawPeople(s) {
-    var boxEl = $('peopleBox'); boxEl.hidden = !s.me.admin;
-    if (!s.me.admin) return;
+    var here = groupHere(s), show = !!(here && here.organizer), boxEl = $('peopleBox'); boxEl.hidden = !show;
+    if (!show) return;
+    if (sameAs('people', [here, s.people, sure])) return;
+    $('peopleHead').textContent = 'People in ' + here.name;
     var list = $('peopleList'); list.textContent = '';
     s.people.forEach(function (p) {
       var row = el('div', 'person'), who = el('div', '', p.me ? p.name + ' (you)' : p.name), btns = el('div', 'btns');
-      var bits = [p.locked ? 'locked out' : p.signed_in ? 'signed in' : "added, hasn't signed in yet", p.has_email ? 'has an email' : 'no email yet'];
+      if (p.email) who.appendChild(el('span', '', p.email));
+      var bits = [p.locked ? 'locked out' : p.signed_in ? 'signed in' : "added, hasn't signed in yet"];
+      if (p.organizer) bits.unshift('organizer');
       bits.push(p.phones ? 'nudges on (' + p.phones + (p.phones > 1 ? ' phones)' : ' phone)') : 'no phone with nudges on');
       if (p.nudges_off) bits.push('own reminders off');
       if (p.standby) bits.push('on standby');
@@ -290,32 +380,86 @@
       who.appendChild(el('span', '', bits.join(' \u00b7 ')));
       row.appendChild(who);
       if (!p.me && p.id > 0) {
-        if (p.signed_in || p.locked) btns.appendChild(twoTap('reset' + p.id, 'Reset sign-in words', { action: 'people_reset', id: p.id }, p.name + ' can now sign in with new words.'));
-        btns.appendChild(twoTap('remove' + p.id, 'Remove', { action: 'people_remove', id: p.id }, p.name + ' was removed.'));
+        if (p.signed_in || p.locked) btns.appendChild(twoTap('reset' + p.id, 'Reset sign-in words', { action: 'people_reset', id: p.id }, 'peopleMsg', p.name + ' can now sign in with new words.'));
+        btns.appendChild(twoTap('org' + p.id, p.organizer ? 'Stop as organizer' : 'Make organizer', { action: 'people_organizer', id: p.id, organizer: !p.organizer }, 'peopleMsg',
+          p.organizer ? p.name + ' is no longer an organizer.' : p.name + ' is now an organizer too.'));
+        btns.appendChild(twoTap('remove' + p.id, 'Remove', { action: 'people_remove', id: p.id }, 'peopleMsg', p.name + ' was removed from ' + here.name + '.'));
       }
       row.appendChild(btns); list.appendChild(row);
     });
   }
-  function twoTap(key, label, body, done) {
+  function redraw() { if (state) { drawPeople(state); drawGroups(state); } }
+  function twoTap(key, label, body, msgId, done) {
     var b = el('button', 'ghost' + (sure === key ? ' sure' : ''), sure === key ? 'Tap again to confirm' : label); b.type = 'button';
     b.addEventListener('click', function () {
-      if (sure !== key) { sure = key; if (state) drawPeople(state); setTimeout(function () { if (sure === key) { sure = ''; if (state) drawPeople(state); } }, 6000); return; }
-      sure = ''; note('peopleMsg', '');
-      go(body, function () { note('peopleMsg', done); }, function () { note('peopleMsg', 'That did not work. Please try again.', true); });
+      if (sure !== key) { sure = key; redraw(); setTimeout(function () { if (sure === key) { sure = ''; redraw(); } }, 6000); return; }
+      sure = ''; note(msgId, '');
+      go(body, function () { note(msgId, done); }, function (why) {
+        note(msgId, why === 'owner' ? 'David runs the app, so only he can change his sign-in words.' : 'That did not work. Please try again.', true); redraw(); });
     });
     return b;
   }
   function addPerson() {
-    var name = $('addName').value.trim(); if (!name) return;
+    var name = $('addName').value.trim(), email = $('addEmail').value.trim();
+    if (!name || !email) { note('peopleMsg', 'Type their first name and their email address.', true); return; }
     note('peopleMsg', '');
-    go({ action: 'people_add', new_name: name }, function () {
-      $('addName').value = ''; note('peopleMsg', name + ' was added. Their first sign-in sets their words.');
+    go({ action: 'people_add', new_name: name, email: email }, function () {
+      $('addName').value = ''; $('addEmail').value = '';
+      note('peopleMsg', name + ' was added.');
       setTimeout(function () { go({ action: 'state' }); }, 1500);   // picks up the new row, so its buttons appear
-    }, function (why) { note('peopleMsg', why === 'taken' ? 'Someone with that name is already in the group.' : 'That did not work. Please try again.', true); });
+    }, function (why) {
+      note('peopleMsg', why === 'taken' ? 'Someone with that email address is already in this group.' : why === 'email' ? 'That email address does not look right.' : 'That did not work. Please try again.', true);
+    });
   }
+
+  // ---- The Groups box: only the admin (Dave) sees it ----
+  var renaming = 0;   // the group whose name is being typed: a refresh must not wipe it
+  function drawGroups(s) {
+    $('groupsBox').hidden = !s.all_groups;
+    if (!s.all_groups || (renaming && $('renameIn'))) return;
+    if (sameAs('groups', [s.all_groups, sure, renaming])) return;
+    var list = $('groupList'); list.textContent = '';
+    s.all_groups.forEach(function (g) {
+      var row = el('div', 'person');
+      if (renaming === g.id) {
+        var f = el('div', 'rename'), i = el('input'), b = el('button', 'ghost', 'Save'); i.id = 'renameIn'; i.type = 'text'; i.maxLength = 40; i.value = g.name; b.type = 'button';
+        i.setAttribute('aria-label', 'New name for ' + g.name);
+        var save = function () {
+          var v = i.value.trim(); if (!v) return;
+          go({ action: 'group_rename', id: g.id, group_name: v }, function () { closeRename(); note('groupMsg', 'Renamed.'); }, function () { note('groupMsg', 'That did not work. Please try again.', true); });
+        };
+        b.addEventListener('click', save); i.addEventListener('keydown', function (e) { if (e.key === 'Enter') save(); if (e.key === 'Escape') closeRename(); });
+        f.appendChild(i); f.appendChild(b); row.appendChild(f); list.appendChild(row); i.focus(); return;
+      }
+      var who = el('div', '', g.name), btns = el('div', 'btns');
+      who.appendChild(el('span', '', (g.closed ? 'closed \u00b7 ' : '') + g.people + (g.people === 1 ? ' person' : ' people')));
+      row.appendChild(who);
+      if (g.id > 0) {
+        var ren = el('button', 'ghost', 'Rename'); ren.type = 'button';
+        ren.addEventListener('click', function () { closeRename(); renaming = g.id; note('groupMsg', ''); if (state) drawGroups(state); });
+        btns.appendChild(ren);
+        btns.appendChild(twoTap('close' + g.id, g.closed ? 'Open again' : 'Close', { action: 'group_close', id: g.id, closed: !g.closed }, 'groupMsg',
+          g.closed ? g.name + ' is open again.' : g.name + ' is closed. Nothing was deleted, and you can open it again.'));
+      }
+      row.appendChild(btns); list.appendChild(row);
+    });
+  }
+  function closeRename() { renaming = 0; $('groupList').textContent = ''; drawn.groups = ''; if (state) drawGroups(state); }
+  function startGroup() {
+    var g = $('newGroup').value.trim(), name = $('orgName').value.trim(), email = $('orgEmail').value.trim();
+    if (!g || !name || !email) { note('groupMsg', 'Fill in all three.', true); return; }
+    note('groupMsg', '');
+    go({ action: 'group_start', group_name: g, new_name: name, email: email }, function () {
+      $('newGroup').value = ''; $('orgName').value = ''; $('orgEmail').value = '';
+      note('groupMsg', g + ' was started, with ' + name + ' as its organizer.');
+      setTimeout(function () { go({ action: 'state' }); }, 1500);
+    }, function (why) { note('groupMsg', why === 'email' ? 'That email address does not look right.' : 'That did not work. Please try again.', true); });
+  }
+  $('groupGo').addEventListener('click', startGroup);
+  $('orgEmail').addEventListener('keydown', function (e) { if (e.key === 'Enter') startGroup(); });
   $('standbyGo').addEventListener('click', function () { $('set').open = true; $('t1').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('addGo').addEventListener('click', addPerson);
-  $('addName').addEventListener('keydown', function (e) { if (e.key === 'Enter') addPerson(); });
+  $('addEmail').addEventListener('keydown', function (e) { if (e.key === 'Enter') addPerson(); });
 
   function pop() {
     var well = $('well');
@@ -331,15 +475,33 @@
 
   function say(text) { $('appMsg').textContent = text || ''; }
 
+  // One request at a time. A tap never waits behind, or gets lost to, the quiet 30-second refresh: it goes at
+  // once and the refresh's answer is ignored. A tap during another tap waits its turn; the very same tap twice counts once.
+  var run = null, waiting = [];
   function go(body, after, failed) {
-    if (busy) { if (failed) failed('busy'); return; } busy = true; say('');
+    var quiet = body.action === 'state', same = JSON.stringify(body);
+    if (run && !run.quiet) {
+      if (run.same !== same && !waiting.some(function (w) { return w.same === same; })) waiting.push({ same: same, args: [body, after, failed] });
+      return;
+    }
+    var mine = run = { quiet: quiet, same: same }; say('');
+    var next = function () { run = null; var w = waiting.shift(); if (w) go.apply(null, w.args); };
     ask(body).then(function (r) {
-      busy = false;
-      if (r.ok) { showSignin(false); render(r, body.action === 'checkin'); if (after) after(r); return; }
-      if (r.error === 'signin') { setPass(''); showSignin(true); return; }
-      if (failed) { failed(r.error); return; }
-      if (r.error !== 'empty') say('That did not work. Please try again.');
-    }).catch(function () { busy = false; document.body.classList.remove('loading'); if (failed) failed('net'); say('Could not reach the group just now. Check your connection and try again.'); });
+      if (run !== mine) return;
+      if (r.ok) {
+        // A switch for a group that is not on the screen: take what is mine from the answer and keep showing this group.
+        if (body.action === 'group_set' && state && r.group !== state.group) r = Object.assign({}, r, { group: state.group, people: state.people, posts: state.posts });
+        showSignin(false); render(r, body.action === 'checkin'); if (after) after(r);
+      } else if (r.error === 'signin') { waiting = []; setPass(''); showSignin(true); }
+      else if (failed) failed(r.error);
+      else if (r.error !== 'empty') say('That did not work. Please try again.');
+      next();
+    }).catch(function (e) {
+      if (run !== mine) return;
+      document.body.classList.remove('loading'); if (failed) failed('net');
+      say('Could not reach the group just now. Check your connection and try again.');
+      next();
+    });
   }
 
   // Check in, then an optional note
@@ -358,41 +520,49 @@
   $('help').addEventListener('click', function () {
     if (state && state.me.help_since) return;
     if (!armed) {
-      armed = true; $('help').classList.add('armed'); $('help').textContent = 'Tap again';
-      $('alertText').textContent = 'Tap the red button once more to alert everyone in the group.';
+      armed = true; helpFailed = false; $('help').classList.add('armed'); $('help').textContent = 'Tap again';
+      $('alertText').textContent = 'Tap the red button once more to alert everyone in ' + (state && state.groups.length > 1 ? 'all your groups.' : 'the group.');
       $('alertBtn').hidden = true; $('alert').classList.add('on');
       armTimer = setTimeout(disarm, 6000);
       return;
     }
     armed = false; clearTimeout(armTimer); $('help').classList.remove('armed');
-    go({ action: 'help' }, function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    $('help').textContent = 'Sending\u2026';
+    go({ action: 'help' }, function () { window.scrollTo({ top: 0, behavior: 'smooth' }); }, function () {
+      // Loud, and it stays: nobody should think help is coming when the alert never left the phone.
+      helpFailed = true; $('help').textContent = 'Need help';
+      $('alertText').textContent = 'Your alert may NOT have gone out. Please call someone now, or tap Need help again.';
+      $('alertBtn').hidden = true; $('alert').classList.add('on'); window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
   });
   $('alertBtn').addEventListener('click', function () { go({ action: 'okay' }); });
 
   // Sign in and out
   var WHY = {
-    name: 'We do not know that name yet. Ask David to add you.',
+    name: 'We do not know that email address yet. Ask the person who runs your group to add it.',
     short: 'Your sign-in words need to be a little longer (6 letters or more).',
-    words: 'Those are not the sign-in words for that name. Try again, or ask David.',
-    locked: 'Too many wrong tries. Ask David to unlock your name.'
+    words: 'Those are not the sign-in words for that address. Try again, or ask the person who added you.',
+    locked: 'Too many wrong tries. Ask the person who added you to reset your sign-in words.'
   };
+  var signing = false;
   function signin() {
-    var name = $('siName').value.trim(), words = $('siCode').value.trim();
-    if (!name || !words) { $('siMsg').textContent = 'Type your first name and your sign-in words.'; return; }
-    if (busy) return; busy = true; $('siMsg').textContent = '';
-    ask({ action: 'signin', name: name, words: words }).then(function (r) {
-      busy = false;
+    var email = $('siEmail').value.trim(), words = $('siCode').value.trim();
+    if (!email || !words) { $('siMsg').textContent = 'Type your email address and your sign-in words.'; return; }
+    if (email.indexOf('@') < 1) { $('siMsg').textContent = 'That does not look like an email address. You sign in with your email address now, not your first name.'; return; }
+    if (signing) return; signing = true; $('siMsg').textContent = '';
+    ask({ action: 'signin', email: email, words: words }).then(function (r) {
+      signing = false;
       if (!r.ok) { $('siMsg').textContent = WHY[r.error] || 'That did not work. Please try again.'; return; }
       setPass(r.pass); $('siCode').value = ''; showSignin(false); render(r);
       if (r.first) say('Welcome. Those are now your sign-in words: keep them for your next phone.');
-    }).catch(function () { busy = false; $('siMsg').textContent = 'Could not reach the group just now. Check your connection and try again.'; });
+    }).catch(function () { signing = false; $('siMsg').textContent = 'Could not reach the group just now. Check your connection and try again.'; });
   }
   $('siGo').addEventListener('click', signin);
   $('siCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') signin(); });
-  $('out').addEventListener('click', function () { setPass(''); state = null; dirty = false; showSignin(true); });
+  $('out').addEventListener('click', function () { setPass(''); setGroup(0); run = null; waiting = []; state = null; dirty = false; helpFailed = false; showSignin(true); });
 
   // Keep the page fresh while it is open
-  function refresh() { if (getPass() && !busy && !armed && document.visibilityState === 'visible') go({ action: 'state' }); }
+  function refresh() { if (getPass() && !run && !armed && document.visibilityState === 'visible') go({ action: 'state' }); }
   setInterval(refresh, 30000);
   document.addEventListener('visibilitychange', refresh);
 

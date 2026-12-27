@@ -21,41 +21,47 @@ async function phone({ pass, answer, fail, slow }) {
   return { shown, asked };
 }
 const t = async (name, fn) => { await fn(); n++; console.log('ok', name); };
-const people = (...help) => ['June', 'Dot', 'Fern'].map((name, i) => ({ name, me: i === 0, help_since: help.includes(name) ? '2026-12-27T12:00:00Z' : '', help_how: help.includes(name) ? 'asked' : '' }));
+const alerts = (...help) => help.map((name) => ({ name, how: 'asked', step: 0, last_checkin: '', group: 'Porch' }));
 (async () => {
   await t('nobody needs help: my own reminder', async () => {
-    const p = await phone({ pass: 'P', answer: { ok: true, people: people() } });
+    const p = await phone({ pass: 'P', answer: { ok: true, alerts: alerts() } });
     assert.deepEqual(p.asked, [{ action: 'state', pass: 'P' }]);
     assert.deepEqual([p.shown.length, p.shown[0].title, p.shown[0].tag, p.shown[0].requireInteraction], [1, "How's Everyone", 'nudge', undefined]);
     assert.ok(p.shown[0].body.startsWith('Have you tapped Doing OK today?'));
   });
   await t('someone else needs help: their name, and it stays until tapped', async () => {
-    const p = await phone({ pass: 'P', answer: { ok: true, people: people('Dot') } });
-    assert.deepEqual([p.shown[0].title, p.shown[0].tag, p.shown[0].requireInteraction, p.shown[0].renotify], ['Dot is urgently asking for help', 'help1', true, true]);
+    const p = await phone({ pass: 'P', answer: { ok: true, alerts: alerts('Dot') } });
+    assert.deepEqual([p.shown[0].title, p.shown[0].tag, p.shown[0].requireInteraction, p.shown[0].renotify], ['Dot is urgently asking for help', 'help-Dot-Porch', true, true]);
     assert.equal(p.shown[0].body, 'This is likely an emergency. Please call or go to them now.');
   });
   await t('someone missed their check-in: since when, on this phone\'s clock', async () => {
-    const ppl = people('Dot'); Object.assign(ppl[1], { help_how: 'missed', last_checkin: '2026-12-26T08:10:00' });
-    const p = await phone({ pass: 'P', answer: { ok: true, people: ppl } });
+    const ppl = alerts('Dot'); Object.assign(ppl[0], { how: 'missed', last_checkin: '2026-12-26T08:10:00' });
+    const p = await phone({ pass: 'P', answer: { ok: true, alerts: ppl } });
     assert.equal(p.shown[0].title, "Dot hasn't checked in");
     assert.equal(p.shown[0].body, 'Not since Sat, 8:10 am. This may be an emergency. They asked to have this sent when this much time goes by. Please call or go to them now.');
-    ppl[1].last_checkin = '';                                              // no time to show: the plain urgent line
-    assert.equal((await phone({ pass: 'P', answer: { ok: true, people: ppl } })).shown[0].title, 'Dot is urgently asking for help');
+    ppl[0].last_checkin = '';                                              // no time to show: the plain urgent line
+    assert.equal((await phone({ pass: 'P', answer: { ok: true, alerts: ppl } })).shown[0].title, 'Dot is urgently asking for help');
   });
-  await t('two people: one alert each', async () => assert.deepEqual((await phone({ pass: 'P', answer: { ok: true, people: people('Dot', 'Fern') } })).shown.map((x) => [x.title, x.tag]),
-    [['Dot is urgently asking for help', 'help1'], ['Fern is urgently asking for help', 'help2']]));
-  await t('only I need help: that is not an alert for me', async () => assert.equal((await phone({ pass: 'P', answer: { ok: true, people: people('June') } })).shown[0].tag, 'nudge'));
+  await t('two people: one alert each', async () => assert.deepEqual((await phone({ pass: 'P', answer: { ok: true, alerts: alerts('Dot', 'Fern') } })).shown.map((x) => [x.title, x.tag]),
+    [['Dot is urgently asking for help', 'help-Dot-Porch'], ['Fern is urgently asking for help', 'help-Fern-Porch']]));
+  await t('someone\'s group was told, or emailed: a plain line, not an emergency, after any real one', async () => {
+    const late = (step) => ({ name: 'Dot', how: 'late', step, last_checkin: '2026-12-26T12:04:00', group: 'Porch' });
+    const three = (await phone({ pass: 'P', answer: { ok: true, alerts: [late(3)] } })).shown[0];
+    assert.deepEqual([three.title, three.body, three.tag, three.requireInteraction], ["Dot hasn't checked in", 'Not since Sat, 12:04 pm. The group has been told. Can you check on them?', 'late-Dot-Porch', undefined]);
+    assert.equal((await phone({ pass: 'P', answer: { ok: true, alerts: [late(4)] } })).shown[0].body, 'Not since Sat, 12:04 pm. Friends were just emailed. Can you check on them?');
+    assert.deepEqual((await phone({ pass: 'P', answer: { ok: true, alerts: [late(3)].concat(alerts('Fern')) } })).shown.map((x) => x.tag), ['help-Fern-Porch', 'late-Dot-Porch']);
+  });
   await t('someone needs help and my own check-in is overdue: both lines, the alert first', async () => {
     const me = (hoursAgo) => ({ last_checkin: new Date(Date.now() - hoursAgo * 36e5).toISOString(), help_since: '', settings: { start: 24 } });
-    const late = await phone({ pass: 'P', answer: { ok: true, me: me(25), people: people('Dot') } });
-    assert.deepEqual(late.shown.map((x) => x.tag), ['help1', 'nudge']);
-    const fine = await phone({ pass: 'P', answer: { ok: true, me: me(3), people: people('Dot') } });
-    assert.deepEqual(fine.shown.map((x) => x.tag), ['help1']);
-    const never = await phone({ pass: 'P', answer: { ok: true, me: { last_checkin: '', settings: { start: 24 } }, people: people('Dot') } });
-    assert.deepEqual(never.shown.map((x) => x.tag), ['help1']);
+    const late = await phone({ pass: 'P', answer: { ok: true, me: me(25), alerts: alerts('Dot') } });
+    assert.deepEqual(late.shown.map((x) => x.tag), ['help-Dot-Porch', 'nudge']);
+    const fine = await phone({ pass: 'P', answer: { ok: true, me: me(3), alerts: alerts('Dot') } });
+    assert.deepEqual(fine.shown.map((x) => x.tag), ['help-Dot-Porch']);
+    const never = await phone({ pass: 'P', answer: { ok: true, me: { last_checkin: '', settings: { start: 24 } }, alerts: alerts('Dot') } });
+    assert.deepEqual(never.shown.map((x) => x.tag), ['help-Dot-Porch']);
   });
   await t('my own steps: each buzz says what the last step was', async () => {
-    const at = async (n, help) => (await phone({ pass: 'P', answer: { ok: true, me: { steps_done: n, help_since: n === 5 ? 'x' : '' }, people: people(...(help || [])) } })).shown.map((x) => x.title);
+    const at = async (n, help) => (await phone({ pass: 'P', answer: { ok: true, me: { steps_done: n, help_since: n === 5 ? 'x' : '' }, alerts: alerts(...(help || [])) } })).shown.map((x) => x.title);
     assert.deepEqual(await at(1), ["How's Everyone"]);
     assert.deepEqual(await at(2), ['You have not checked in']);
     assert.deepEqual(await at(3), ['The group has been told']);
