@@ -405,7 +405,7 @@
     note('peopleMsg', '');
     go({ action: 'people_add', new_name: name, email: email }, function () {
       $('addName').value = ''; $('addEmail').value = '';
-      note('peopleMsg', name + ' was added.');
+      note('peopleMsg', name + ' was added with ' + email + '. Check that address: it is what they sign in with. If it is wrong, remove them and add them again.');
       setTimeout(function () { go({ action: 'state' }); }, 1500);   // picks up the new row, so its buttons appear
     }, function (why) {
       note('peopleMsg', why === 'taken' ? 'Someone with that email address is already in this group.' : why === 'email' ? 'That email address does not look right.' : 'That did not work. Please try again.', true);
@@ -451,7 +451,7 @@
     note('groupMsg', '');
     go({ action: 'group_start', group_name: g, new_name: name, email: email }, function () {
       $('newGroup').value = ''; $('orgName').value = ''; $('orgEmail').value = '';
-      note('groupMsg', g + ' was started, with ' + name + ' as its organizer.');
+      note('groupMsg', g + ' was started, with ' + name + ' (' + email + ') as its organizer.');
       setTimeout(function () { go({ action: 'state' }); }, 1500);
     }, function (why) { note('groupMsg', why === 'email' ? 'That email address does not look right.' : 'That did not work. Please try again.', true); });
   }
