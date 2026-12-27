@@ -6,7 +6,8 @@
 //   someone else is marked Need help   the emergency alert, in Dave's words (12/27), one per person:
 //        they tapped the red button     "<Name> is urgently asking for help"
 //        they missed their check-in     "<Name> hasn't checked in since <day, time>"
-//   otherwise                          "Have you tapped Doing OK today?"   my own missed check-in
+//   otherwise                          my own missed check-in: what the last step was (Dave, 12/27: the person
+//                                      whose check-in is missed gets a buzz at every step, saying what just happened)
 //   the engine can't be reached        "Please open the app"          a phone must show something for every signal
 // The signal doesn't say which it is. So when someone needs help AND my own check-in is overdue, it shows both.
 var API = 'https://n8n-ja2h.srv1857775.hstgr.cloud/webhook/checkin-app';
@@ -26,10 +27,22 @@ function askEngine(pass) {
   return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'state', pass: pass }), signal: ctl ? ctl.signal : undefined })
     .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error('engine'); return r.json(); });
 }
+// My own line, by how far my missed check-in steps have got (me.steps_done: the last step that went).
+// 0 is also what a test nudge shows.
+var TAP = 'One tap on Doing OK lets everyone know you are fine.';
+var MINE = [
+  { title: APP, body: 'Have you tapped Doing OK today? One tap and all is well.', tag: 'nudge' },
+  { title: APP, body: 'Have you tapped Doing OK today? One tap and all is well.', tag: 'nudge' },
+  { title: 'You have not checked in', body: 'We just emailed you a reminder. Nobody else has been told yet. ' + TAP, tag: 'mine2' },
+  { title: 'The group has been told', body: 'A post in the group says you have not checked in. ' + TAP, tag: 'mine3' },
+  { title: 'Your friends were just emailed', body: 'They have been asked to check on you. ' + TAP, tag: 'mine4' },
+  { title: 'You are now marked as Need help', body: 'Everyone\'s phone was alerted, and any family you listed was emailed. If you are OK, open the app and tap Doing OK.', tag: 'mine5' }
+];
 // What to show for the engine's answer: one line, or two. Kept apart so it can be tested (test/sw.test.js).
 function linesFor(s, nowMs) {
   if (!s || !s.ok || !Array.isArray(s.people)) return [{ title: APP, body: 'Please open the app and have a look.', tag: 'look' }];
-  var mine = { title: APP, body: 'Have you tapped Doing OK today? One tap and all is well.', tag: 'nudge' };
+  var me = s.me || {}, step = Math.min(5, Math.max(0, Number(me.steps_done) || 0));
+  var mine = MINE[step] || MINE[0];
   var out = [];
   s.people.forEach(function (p, i) {
     if (!p || !p.help_since || p.me) return;
@@ -41,9 +54,9 @@ function linesFor(s, nowMs) {
           body: 'This is likely an emergency. Please call or go to them now.', tag: 'help' + i, help: true });
   });
   if (!out.length) return [mine];
-  // Is my own check-in overdue too? Then this signal may be my own reminder: show it as well.
-  var me = s.me || {}, last = Date.parse(me.last_checkin || ''), hours = Number(me.settings && me.settings.start) || 24;
-  if (!me.help_since && !isNaN(last) && nowMs >= last + hours * 3600000) out.push(mine);
+  // Are my own steps running too, or my check-in overdue? Then this signal may be about me: show my line as well.
+  var last = Date.parse(me.last_checkin || ''), hours = Number(me.settings && me.settings.start) || 24;
+  if (step > 0 || (!me.help_since && !isNaN(last) && nowMs >= last + hours * 3600000)) out.push(mine);
   return out;
 }
 // "Saturday, 8:10 am" on this phone's own clock; '' if the time can't be read.

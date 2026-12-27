@@ -54,6 +54,15 @@ const people = (...help) => ['June', 'Dot', 'Fern'].map((name, i) => ({ name, me
     const never = await phone({ pass: 'P', answer: { ok: true, me: { last_checkin: '', settings: { start: 24 } }, people: people('Dot') } });
     assert.deepEqual(never.shown.map((x) => x.tag), ['help1']);
   });
+  await t('my own steps: each buzz says what the last step was', async () => {
+    const at = async (n, help) => (await phone({ pass: 'P', answer: { ok: true, me: { steps_done: n, help_since: n === 5 ? 'x' : '' }, people: people(...(help || [])) } })).shown.map((x) => x.title);
+    assert.deepEqual(await at(1), ["How's Everyone"]);
+    assert.deepEqual(await at(2), ['You have not checked in']);
+    assert.deepEqual(await at(3), ['The group has been told']);
+    assert.deepEqual(await at(4), ['Your friends were just emailed']);
+    assert.deepEqual(await at(5), ['You are now marked as Need help']);
+    assert.deepEqual(await at(3, ['Dot']), ['Dot is urgently asking for help', 'The group has been told']);
+  });
   for (const [name, o] of [['signed out', { pass: '' }], ['the pass is no longer good', { pass: 'P', answer: { ok: false, error: 'signin' } }],
     ['no connection', { pass: 'P', fail: true }], ['the engine is slow', { pass: 'P', slow: true }]]) {
     await t(name + ': still shows one plain line', async () => {
