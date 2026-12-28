@@ -216,6 +216,11 @@
 
   // ---- My settings: my email, the wait, the five steps, away ----
   var STEP_WORDS = ['A nudge on my phone', 'An email to me', 'A post in the group', 'An email to the others', 'Marked as Need help'];
+  // Step 4 overnight means step 5 too (Dave, 12/28). own5: what step 5 goes back to when step 4's is unticked.
+  var own5 = false;
+  function drawNight() { var on = $('night4').checked; $('night5').checked = on || own5; $('night5').disabled = on; }
+  $('night4').addEventListener('change', drawNight);
+  $('night5').addEventListener('change', function () { own5 = $('night5').checked; });
   function box(n) { return document.querySelector('input[data-t="' + n + '"]'); }
   function fillSettings(me) {
     var st = me.settings || {}, on = st.on || [], wait = st.wait || [];
@@ -226,6 +231,7 @@
       if (n > 1) $('h' + n).value = String(wait[n - 1] == null ? 3 : wait[n - 1]);
     }
     $('night4').checked = (st.night || []).indexOf(4) >= 0;
+    own5 = !$('night4').checked && (st.night || []).indexOf(5) >= 0; drawNight();
     $('nudgesOff').checked = !!st.nudges_off;
     $('away').checked = !!st.away_until;
     $('awayRow').hidden = !st.away_until;
@@ -369,7 +375,7 @@
     var on = [], wait = [0];
     for (var n = 1; n <= 5; n++) { on.push(box(n).checked); if (n > 1) wait.push(Number($('h' + n).value)); }
     return { start: Number($('h0').value), on: on, wait: wait, away_until: $('away').checked ? $('back').value : '', nudges_off: $('nudgesOff').checked, family: $('fam').value,
-      private: Number($('priv').value), until: Number($('until').value), say: $('sayWhere').value, night: $('night4').checked ? [4] : [] };
+      private: Number($('priv').value), until: Number($('until').value), say: $('sayWhere').value, night: $('night4').checked ? [4, 5] : $('night5').checked ? [5] : [] };
   }
   // Anything due in the quiet hours (9 pm to 7 am) waits until 7 am.
   function hold(d) {
@@ -404,6 +410,10 @@
     return day + ' at ' + clock(d);
   }
   // The plain-words line: when each step would happen, from my last tap.
+  function nightWords(f) {
+    var n = f.night.filter(function (x) { return f.on[x - 1]; });
+    return n.length ? ', except step' + (n.length > 1 ? 's 4 and 5' : ' ' + n[0]) + ', which I let go overnight. Any step still waiting goes too' : '';
+  }
   function drawPlan() {
     var list = $('plan'); list.textContent = '';
     var f = readSettingsForm(), last = state && state.me.last_checkin ? new Date(state.me.last_checkin) : null;
@@ -422,7 +432,7 @@
       list.appendChild(li); any = true; late = late || plan[i].late;
     }
     $('planStar').hidden = !late;
-    $('quietNote').textContent = 'Nothing goes out between 9 pm and 7 am. It waits for morning' + (f.night.length && f.on[3] ? ', except step 4, which I let go overnight. Any step still waiting goes with it' : '')
+    $('quietNote').textContent = 'Nothing goes out between 9 pm and 7 am. It waits for morning' + nightWords(f)
       + '. Tapping Doing OK at any point stops it all and starts the clock again.';
     var allOff = !f.on.some(Boolean);
     $('standbyNote').hidden = !allOff;
@@ -432,7 +442,7 @@
       : last ? 'From my last check-in (' + sayWhen(base) + '), if there is not another:' : 'If I tapped Doing OK right now and then not again:';
   }
   function changed() { dirty = true; $('saved').textContent = ''; $('awayRow').hidden = !$('away').checked; drawPrivate(); drawPlan(); }
-  ['em', 'fam', 'h0', 'h2', 'h3', 'h4', 'h5', 'away', 'back', 'testTo', 'nudgesOff', 'priv', 'until', 'sayWhere', 'night4'].forEach(function (id) { $(id).addEventListener('input', changed); $(id).addEventListener('change', changed); });
+  ['em', 'fam', 'h0', 'h2', 'h3', 'h4', 'h5', 'away', 'back', 'testTo', 'nudgesOff', 'priv', 'until', 'sayWhere', 'night4', 'night5'].forEach(function (id) { $(id).addEventListener('input', changed); $(id).addEventListener('change', changed); });
   for (var t = 1; t <= 5; t++) box(t).addEventListener('change', changed);
   function note(id, text, bad) { var n = $(id); n.textContent = text || ''; n.classList.toggle('bad', !!bad); }
   $('save').addEventListener('click', function () {
