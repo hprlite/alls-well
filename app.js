@@ -385,22 +385,14 @@
     return out;
   }
   // When each step would go, by the same rules as the engine's watch (watch.js in life-board): each waits its hours after the one
-  // before, and until 7 am at night. A step let go overnight goes on time and takes any earlier step still waiting with it.
+  // before, and until 7 am at night. A step let go overnight goes on time, but only after the step before it has gone.
   function planTimes(base, f, usable) {
     var out = [], at = base.getTime() + f.start * 36e5, hours = f.start;
     for (var i = 0; i < 5; i++) {
       if (!usable[i]) continue;
-      var due = at + f.wait[i] * 36e5, upTo = i;
-      if (f.night.indexOf(i + 1) < 0) {
-        due = hold(new Date(due)).getTime();
-        for (var j = i, t = at; j < 5; j++) {
-          if (!usable[j]) continue;
-          t += f.wait[j] * 36e5;
-          if (f.night.indexOf(j + 1) >= 0 && t < due) { due = t; upTo = j; break; }
-        }
-      }
-      for (; i <= upTo; i++) if (usable[i]) { hours += f.wait[i]; out[i] = { hours: hours, at: new Date(due), late: due > base.getTime() + hours * 36e5 }; }
-      i = upTo; at = due;
+      at += f.wait[i] * 36e5; hours += f.wait[i];
+      if (f.night.indexOf(i + 1) < 0) at = hold(new Date(at)).getTime();
+      out[i] = { hours: hours, at: new Date(at), late: at > base.getTime() + hours * 36e5 };
     }
     return out;
   }
@@ -412,7 +404,7 @@
   // The plain-words line: when each step would happen, from my last tap.
   function nightWords(f) {
     var n = f.night.filter(function (x) { return f.on[x - 1]; });
-    return n.length ? ', except step' + (n.length > 1 ? 's 4 and 5' : ' ' + n[0]) + ', which I let go overnight. Any step still waiting goes too' : '';
+    return n.length ? ', except step' + (n.length > 1 ? 's 4 and 5' : ' ' + n[0]) + ', which can go overnight if the step before has already gone' : '';
   }
   function drawPlan() {
     var list = $('plan'); list.textContent = '';
