@@ -225,6 +225,7 @@
       box(n).checked = on[n - 1] !== false;
       if (n > 1) $('h' + n).value = String(wait[n - 1] == null ? 3 : wait[n - 1]);
     }
+    $('night4').checked = (st.night || []).indexOf(4) >= 0;
     $('nudgesOff').checked = !!st.nudges_off;
     $('away').checked = !!st.away_until;
     $('awayRow').hidden = !st.away_until;
@@ -368,13 +369,33 @@
     var on = [], wait = [0];
     for (var n = 1; n <= 5; n++) { on.push(box(n).checked); if (n > 1) wait.push(Number($('h' + n).value)); }
     return { start: Number($('h0').value), on: on, wait: wait, away_until: $('away').checked ? $('back').value : '', nudges_off: $('nudgesOff').checked, family: $('fam').value,
-      private: Number($('priv').value), until: Number($('until').value), say: $('sayWhere').value };
+      private: Number($('priv').value), until: Number($('until').value), say: $('sayWhere').value, night: $('night4').checked ? [4] : [] };
   }
   // Anything due in the quiet hours (9 pm to 7 am) waits until 7 am.
   function hold(d) {
     var h = d.getHours(), out = new Date(d);
     if (h >= 21) { out.setDate(out.getDate() + 1); out.setHours(7, 0, 0, 0); }
     else if (h < 7) { out.setHours(7, 0, 0, 0); }
+    return out;
+  }
+  // When each step would go, by the same rules as the engine's watch (watch.js in life-board): each waits its hours after the one
+  // before, and until 7 am at night. A step let go overnight goes on time and takes any earlier step still waiting with it.
+  function planTimes(base, f, usable) {
+    var out = [], at = base.getTime() + f.start * 36e5, hours = f.start;
+    for (var i = 0; i < 5; i++) {
+      if (!usable[i]) continue;
+      var due = at + f.wait[i] * 36e5, upTo = i;
+      if (f.night.indexOf(i + 1) < 0) {
+        due = hold(new Date(due)).getTime();
+        for (var j = i, t = at; j < 5; j++) {
+          if (!usable[j]) continue;
+          t += f.wait[j] * 36e5;
+          if (f.night.indexOf(j + 1) >= 0 && t < due) { due = t; upTo = j; break; }
+        }
+      }
+      for (; i <= upTo; i++) if (usable[i]) { hours += f.wait[i]; out[i] = { hours: hours, at: new Date(due), late: due > base.getTime() + hours * 36e5 }; }
+      i = upTo; at = due;
+    }
     return out;
   }
   function sayWhen(d) {
@@ -391,13 +412,18 @@
     var hasMail = !!$('em').value.trim(), any = false, away = $('away').checked;
     var usable = [f.on[0] && nudgeOn() && !f.nudges_off, f.on[1] && hasMail, f.on[2] && told, f.on[3] && told, f.on[4]];
     if (!inGroup) usable = [false, false, false, false, false];
-    var at = new Date(base.getTime() + f.start * 36e5);
+    var plan = planTimes(base, f, usable), late = false;
     for (var i = 0; i < 5; i++) {
       document.getElementById('t' + (i + 1)).classList.toggle('off', !usable[i]);
       if (!usable[i] || away) continue;
-      at = hold(new Date(at.getTime() + f.wait[i] * 36e5));
-      list.appendChild(el('li', '', STEP_WORDS[i] + ', ' + sayWhen(at))); any = true;
+      // The total I set (hours since my last check-in), then the clock time it really comes to. A star: the night made it later.
+      var li = el('li', '', STEP_WORDS[i] + ': '); li.appendChild(el('b', 'hrs', plan[i].hours + ' hours' + (plan[i].late ? '*' : '')));
+      li.appendChild(document.createTextNode(', ' + sayWhen(plan[i].at)));
+      list.appendChild(li); any = true; late = late || plan[i].late;
     }
+    $('planStar').hidden = !late;
+    $('quietNote').textContent = 'Nothing goes out between 9 pm and 7 am. It waits for morning' + (f.night.length && f.on[3] ? ', except step 4, which I let go overnight. Any step still waiting goes with it' : '')
+      + '. Tapping Doing OK at any point stops it all and starts the clock again.';
     var allOff = !f.on.some(Boolean);
     $('standbyNote').hidden = !allOff;
     $('planHead').textContent = allOff ? 'All five are off: I am on standby.' : away ? "While I'm away, nothing happens."
@@ -406,7 +432,7 @@
       : last ? 'From my last check-in (' + sayWhen(base) + '), if there is not another:' : 'If I tapped Doing OK right now and then not again:';
   }
   function changed() { dirty = true; $('saved').textContent = ''; $('awayRow').hidden = !$('away').checked; drawPrivate(); drawPlan(); }
-  ['em', 'fam', 'h0', 'h2', 'h3', 'h4', 'h5', 'away', 'back', 'testTo', 'nudgesOff', 'priv', 'until', 'sayWhere'].forEach(function (id) { $(id).addEventListener('input', changed); $(id).addEventListener('change', changed); });
+  ['em', 'fam', 'h0', 'h2', 'h3', 'h4', 'h5', 'away', 'back', 'testTo', 'nudgesOff', 'priv', 'until', 'sayWhere', 'night4'].forEach(function (id) { $(id).addEventListener('input', changed); $(id).addEventListener('change', changed); });
   for (var t = 1; t <= 5; t++) box(t).addEventListener('change', changed);
   function note(id, text, bad) { var n = $(id); n.textContent = text || ''; n.classList.toggle('bad', !!bad); }
   $('save').addEventListener('click', function () {

@@ -173,6 +173,9 @@
   .sw input:disabled+span{opacity:.45}
   .plan{background:var(--sun-wash);border:1px solid #ecd9a6;border-radius:1rem;padding:.8rem 1rem;margin-top:.9rem;font-size:.95rem}
   .plan b{display:block;margin-bottom:.3rem}
+  .plan .hrs{display:inline;margin:0}
+  .tier .night{display:flex;gap:.6rem;align-items:flex-start;margin-top:.45rem}
+  .tier .night input{width:1.4rem;height:1.4rem;flex:none;margin:.1rem 0 0;accent-color:var(--green)}
   .plan ol{margin:0;padding-left:1.2rem}
   .plan li{margin:.15rem 0}
   .line{border-top:1px solid var(--line);padding:.9rem 0 0;margin-top:.9rem;display:flex;gap:.8rem;justify-content:space-between;align-items:center}
@@ -324,6 +327,7 @@
         <div class="num">4</div><b>Email the others</b>
         <label class="sw"><input type="checkbox" checked data-t="4" aria-label="Email the others"><span></span></label>
         <p class="what" id="what4">An email to everyone else in the group, asking someone to check on me.</p>
+        <label class="what night"><input type="checkbox" id="night4"> Let this one go overnight. Off: it waits for 7 am. On: it can email and buzz the others in the middle of the night.</label>
         <div class="when"><select id="h4" aria-label="How long after the step before"><option value="0">right away</option><option value="1">1 hour later</option><option value="3" selected>3 hours later</option><option value="6">6 hours later</option><option value="12">12 hours later</option></select></div>
       </div>
       <div class="tier" id="t5">
@@ -337,8 +341,9 @@
       <div class="plan" aria-live="polite">
         <b id="planHead"></b>
         <ol id="plan"></ol>
+        <p class="small" id="planStar" hidden>Hours are the total since my last check-in, as I set them. * The night makes it later: it waits for 7 am, or follows a step that did.</p>
       </div>
-      <p class="small">Nothing goes out between 9 pm and 7 am. It waits for morning. Tapping Doing OK at any point stops it all and starts the clock again.</p>
+      <p class="small" id="quietNote"></p>
 
       <div class="line" style="display:block">
         <label class="f" for="priv">Private Check-Ins</label>
@@ -486,6 +491,6 @@
   <p class="hint">First time? Make up a few words you will remember, like <b>maple river 42</b>. They become yours.<br>You only do this once on each phone. Lost your words? Ask the person who added you.</p>
 </main>
 
-<script src="app.js?v=private1"></script>
+<script src="app.js?v=night1"></script>
 </body>
 </html>
