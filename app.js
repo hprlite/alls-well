@@ -67,6 +67,8 @@
     if (days <= 5) return d.toLocaleDateString([], { weekday: 'short' });
     return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
   }
+  // For an emergency: always the day and the time.
+  function dayTime(iso) { var d = new Date(iso); return isNaN(d) ? '' : (sameDay(d, new Date()) ? 'today' : d.toLocaleDateString([], { weekday: 'long' })) + ' at ' + clock(d); }
   function today(iso) { return !!iso && sameDay(new Date(iso), new Date()); }
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -104,11 +106,15 @@
     var box = $('people'); box.textContent = '';
     s.people.forEach(function (p) {
       var idle = !!p.standby && !p.help_since;
-      var ok = today(p.last_checkin) && !idle, gone = (!!p.away || idle) && !p.help_since;
+      var ok = (p.private ? p.recent : today(p.last_checkin)) && !idle, gone = (!!p.away || idle) && !p.help_since;
       var d = el('div', 'p' + (p.help_since ? ' sos' : gone ? ' away' : ok ? ' ok' : ''));
       d.appendChild(el('div', 'av', p.help_since ? '!' : ok ? '\u2713' : (p.name || '?').charAt(0).toUpperCase()));
       d.appendChild(el('b', '', p.me ? 'You' : p.name));
-      d.appendChild(el('i', '', p.help_since ? 'needs help' : idle ? 'on standby' : gone ? 'away' : lastSeen(p.last_checkin)));
+      d.appendChild(el('i', '', p.help_since ? 'needs help' : idle ? 'on standby' : gone ? 'away'
+        : p.private ? (p.recent ? 'within ' : 'over ') + p.private + ' hours' : lastSeen(p.last_checkin)));
+      // Private Check-Ins: only "within the last N hours". Otherwise an automatic check-in says so, and left or back if they chose that.
+      if (p.private && !idle && !gone) d.title = p.recent ? 'Checked in within the last ' + p.private + ' hours' : 'Last checked in more than ' + p.private + ' hours ago';
+      if (p.by_phone && !p.help_since && !idle && !gone) d.appendChild(el('i', '', p.where === 'left' ? 'left home' : p.where === 'back' ? 'back home' : 'by phone'));
       box.appendChild(d);
     });
 
@@ -135,11 +141,18 @@
       else if (others.length) {
         $('alertText').textContent = others.map(function (a) { return a.name + (many && a.group && a.group !== here.name ? ' (' + a.group + ')' : ''); }).join(' and ')
           + (others.length > 1 ? ' need' : ' needs') + ' help. Please check on them.';
+        // Need help shows everything: the last tap, and what their phone last said by itself.
+        others.forEach(function (a) {
+          var t = a.trail; if (!t || !t.at) return;
+          $('alertText').textContent += ' ' + a.name + (t.tap ? ' last tapped Doing OK ' + dayTime(t.tap) + ', and their' : '\u2019s') + ' phone last '
+            + (t.kind === 'left' ? 'left home ' : t.kind === 'back' ? 'came back home ' : 'checked in by itself ') + dayTime(t.at) + '.';
+        });
         $('alertBtn').hidden = true; alertBox.classList.add('on');
       } else alertBox.classList.remove('on');
     }
 
     if (!dirty) fillSettings(me);
+    drawAuto(me);
     drawPlan();
     drawGroupSets(s);
     drawPeople(s);
@@ -218,6 +231,8 @@
     $('back').value = st.away_until || inDays(7);
     $('testBox').hidden = !me.admin;
     if (me.admin) $('testTo').value = me.test_mail_to || '';
+    $('priv').value = String(st.private || 0); $('until').value = String(st.until || 3); $('sayWhere').value = st.say === 'where' ? 'where' : 'plain';
+    drawPrivate();
     $('fam').value = st.family || '';
     var famCount = st.family ? st.family.split(',').length : 0;
     $('famNote').textContent = famCount && (me.family_on || 0) < famCount
@@ -231,6 +246,54 @@
     $('what4').textContent = more ? 'An email to everyone in my groups, except where I am on standby, asking someone to check on me.' : 'An email to everyone else in the group, asking someone to check on me.';
     drawNudge();
   }
+
+  // ---- Private Check-Ins, and the automatic check-in ----
+  function drawPrivate() {
+    var on = $('priv').value !== '0', where = $('sayWhere').value === 'where', cap = Number($('h0').value);
+    $('untilRow').hidden = !on;
+    $('privNote').textContent = on ? 'The others see \u201cwithin ' + Math.min(cap, Number($('priv').value)) + ' hours\u201d, never the time, or whether I left or came back.'
+      + (Number($('priv').value) > cap ? ' (It can\u2019t be longer than my own ' + cap + ' hours above.)' : '') + ' If I need help, everyone sees everything. A message I post still shows its own time.'
+      : 'Off: the others see when I last checked in.';
+    $('whereNote').hidden = !(where && !on);
+  }
+  // My personal link. The engine shows its secret once, when it is made; this page keeps it only until it is closed.
+  var autoLink = '';
+  function drawAuto(me) {
+    var a = me.auto; $('autoBox').hidden = !(a && a.ok);
+    if (!a || !a.ok) return;
+    if (!a.on) autoLink = '';
+    $('autoNew').textContent = a.on ? 'Make a new link' : 'Make my link';
+    $('autoOff').hidden = !a.on; $('autoLinks').hidden = !autoLink;
+    $('autoState').textContent = autoLink ? 'Copy both now: they are shown only this once. Anyone who has them can check me in, so keep them to myself.'
+      : a.on ? 'My link is on. It is shown only when it is made. Making a new one stops the old one.' : 'Off. Make my link, then set up my phone with it.';
+    ['left', 'back'].forEach(function (w) { $(w + 'Link').value = autoLink ? API + '?k=' + autoLink + '&say=' + w : ''; });
+    var list = $('autoLog'), log = a.log || []; $('autoLogBox').hidden = !log.length;
+    if (sameAs('autoLog', log)) return;
+    list.textContent = '';
+    log.forEach(function (x) {
+      list.appendChild(el('li', '', (x.kind === 'left' ? 'Left home ' : x.kind === 'back' ? 'Back home ' : 'Checked in ') + dayTime(x.at) + (x.ok ? '' : ' (did not count)')));
+    });
+  }
+  function newLink() {
+    note('autoMsg', 'Making it\u2026');
+    go({ action: 'auto_new' }, function (r) { autoLink = r.auto_link || ''; drawAuto(r.me); note('autoMsg', autoLink ? '' : 'That did not work. Please try again.', !autoLink); },
+      function (why) { note('autoMsg', why === 'notyet' ? 'Automatic check-ins are not switched on for you yet.' : 'That did not work. Please try again.', true); });
+  }
+  var sureLink = 0;   // a new link stops the old one, so it takes a second tap
+  $('autoNew').addEventListener('click', function () {
+    if (state && state.me.auto.on && Date.now() - sureLink > 6000) { sureLink = Date.now(); note('autoMsg', 'The old link will stop working on my phone. Tap again to make a new one.'); return; }
+    sureLink = 0; newLink();
+  });
+  $('autoOff').addEventListener('click', function () {
+    go({ action: 'auto_off' }, function () { note('autoMsg', 'Automatic check-ins are off. My phone can no longer check me in by itself.'); }, function () { note('autoMsg', 'That did not work. Please try again.', true); });
+  });
+  ['left', 'back'].forEach(function (w) {
+    $(w + 'Copy').addEventListener('click', function () {
+      var i = $(w + 'Link'), done = function () { note('autoMsg', 'Copied the \u201c' + (w === 'left' ? 'leaving' : 'coming') + ' home\u201d link.'); };
+      var byHand = function () { i.focus(); i.select(); note('autoMsg', 'Press and hold the link to copy it.'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(i.value).then(done, byHand); else byHand();
+    });
+  });
 
   // ---- Step 1, the phone nudge: on or off for this phone ----
   function nudgeOn() { return !!(state && state.me.nudge_ok && CAN_PUSH && nudgeSub && Notification.permission === 'granted'); }
@@ -304,7 +367,8 @@
   function readSettingsForm() {
     var on = [], wait = [0];
     for (var n = 1; n <= 5; n++) { on.push(box(n).checked); if (n > 1) wait.push(Number($('h' + n).value)); }
-    return { start: Number($('h0').value), on: on, wait: wait, away_until: $('away').checked ? $('back').value : '', nudges_off: $('nudgesOff').checked, family: $('fam').value };
+    return { start: Number($('h0').value), on: on, wait: wait, away_until: $('away').checked ? $('back').value : '', nudges_off: $('nudgesOff').checked, family: $('fam').value,
+      private: Number($('priv').value), until: Number($('until').value), say: $('sayWhere').value };
   }
   // Anything due in the quiet hours (9 pm to 7 am) waits until 7 am.
   function hold(d) {
@@ -339,10 +403,10 @@
     $('planHead').textContent = allOff ? 'All five are off: I am on standby.' : away ? "While I'm away, nothing happens."
       : !inGroup ? 'I am not in a group right now, so nothing happens if I miss a check-in.'
       : !any ? 'None of the switched-on steps can happen yet, so nothing happens if I miss a check-in.'
-      : last ? 'From my last tap (' + sayWhen(base) + '), if I do not tap again:' : 'If I tapped Doing OK right now and then not again:';
+      : last ? 'From my last check-in (' + sayWhen(base) + '), if there is not another:' : 'If I tapped Doing OK right now and then not again:';
   }
-  function changed() { dirty = true; $('saved').textContent = ''; $('awayRow').hidden = !$('away').checked; drawPlan(); }
-  ['em', 'fam', 'h0', 'h2', 'h3', 'h4', 'h5', 'away', 'back', 'testTo', 'nudgesOff'].forEach(function (id) { $(id).addEventListener('input', changed); $(id).addEventListener('change', changed); });
+  function changed() { dirty = true; $('saved').textContent = ''; $('awayRow').hidden = !$('away').checked; drawPrivate(); drawPlan(); }
+  ['em', 'fam', 'h0', 'h2', 'h3', 'h4', 'h5', 'away', 'back', 'testTo', 'nudgesOff', 'priv', 'until', 'sayWhere'].forEach(function (id) { $(id).addEventListener('input', changed); $(id).addEventListener('change', changed); });
   for (var t = 1; t <= 5; t++) box(t).addEventListener('change', changed);
   function note(id, text, bad) { var n = $(id); n.textContent = text || ''; n.classList.toggle('bad', !!bad); }
   $('save').addEventListener('click', function () {

@@ -51,7 +51,7 @@ function linesFor(s, nowMs) {
     var since = p.how === 'asked' ? '' : dayTime(p.last_checkin), tag = p.name + (p.group ? '-' + p.group : '');
     // The day and time lead the body: a lock screen cuts a long title short (seen on Dave's iPhone, 12/27).
     if (p.how === 'late') out.push({ title: p.name + " hasn't checked in",
-      body: (since ? 'Not since ' + since + '. ' : '') + (p.step === 4 ? 'Friends were just emailed.' : 'The group has been told.') + ' Can you check on them?', tag: 'late-' + tag });
+      body: (since ? 'Not since ' + since + '. ' : p.over ? 'Not for more than ' + p.over + ' hours. ' : '') + (p.step === 4 ? 'Friends were just emailed.' : 'The group has been told.') + ' Can you check on them?', tag: 'late-' + tag });
     else out.push(since
       ? { title: p.name + " hasn't checked in",
           body: 'Not since ' + since + '. This may be an emergency. They asked to have this sent when this much time goes by. Please call or go to them now.', tag: 'help-' + tag, help: true }

@@ -34,6 +34,10 @@ const alerts = (...help) => help.map((name) => ({ name, how: 'asked', step: 0, l
     assert.deepEqual([p.shown[0].title, p.shown[0].tag, p.shown[0].requireInteraction, p.shown[0].renotify], ['Dot is urgently asking for help', 'help-Dot-Porch', true, true]);
     assert.equal(p.shown[0].body, 'This is likely an emergency. Please call or go to them now.');
   });
+  await t('a private check-in at step 3 or 4 says how long, not since when', async () => {
+    const p = await phone({ pass: 'P', answer: { ok: true, alerts: [{ name: 'Dot', how: 'late', step: 4, last_checkin: '', over: 24, group: 'Porch' }] } });
+    assert.equal(p.shown[0].body, 'Not for more than 24 hours. Friends were just emailed. Can you check on them?');
+  });
   await t('someone missed their check-in: since when, on this phone\'s clock', async () => {
     const ppl = alerts('Dot'); Object.assign(ppl[0], { how: 'missed', last_checkin: '2026-12-26T08:10:00' });
     const p = await phone({ pass: 'P', answer: { ok: true, alerts: ppl } });
