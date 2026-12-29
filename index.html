@@ -187,6 +187,13 @@
   .person:first-child{border-top:0}
   .person span{color:var(--soft);font-size:.85rem;display:block}
   .person .btns{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:flex-end}
+  .savebar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--paper);border-top:2px solid var(--line);padding:.6rem 1rem calc(.6rem + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+  .savebar[hidden],.savebar .row[hidden]{display:none}
+  .savebar .row{display:flex;gap:.6rem;align-items:stretch;max-width:34rem;margin:0 auto}
+  .savebar .save{flex:1;margin:0;width:auto}
+  .savebar .saved{margin:0 0 .3rem;min-height:0}
+  .savebar .saved:empty{display:none}
+  body.saving{padding-bottom:7rem}
   .ghost{background:#fff;border:2px solid var(--line);border-radius:.8rem;padding:.45rem .7rem;font-weight:600;font-size:.85rem;min-height:2.7rem;white-space:nowrap}
   .ghost.sure{border-color:var(--red);color:var(--red-deep)}
   .addrow{display:flex;gap:.5rem;margin-top:.7rem}
@@ -388,7 +395,7 @@
               <li>Add the action <b>Get Contents of URL</b> and paste the "Leaving home" link.</li>
               <li>Open that action's arrow and change <b>Method</b> to <b>POST</b>.</li>
               <li>Do it all again with <b>Arrive</b> and the "Coming home" link. Both are needed.</li>
-              <li><b>Test it now, at home:</b> run the leaving one with its play button, then the coming home one. The phone asks for permission for each: allow it, or they cannot run by themselves. Both should then show under "What my phone has sent" below. "Back home" says it did not count, because it was under 20 minutes.</li>
+              <li><b>Test it now, at home:</b> run the leaving one with its play button, then the coming home one. The phone asks for permission for each: allow it, or they cannot run by themselves. Both should then show under "What my phone has sent" below. They say they did not count, because it was under 20 minutes. That is right for a test.</li>
             </ol>
           </details>
           <details><summary>Set up an Android phone</summary>
@@ -397,11 +404,11 @@
               <li>Add a macro with a <b>Geofence</b> trigger around home, on <b>exit</b>.</li>
               <li>Add the action <b>HTTP Request</b>, method <b>POST</b>, and paste the "Leaving home" link.</li>
               <li>Do it all again on <b>entry</b> with the "Coming home" link. Both are needed.</li>
-              <li><b>Test it now, at home:</b> run each one by hand, leaving first, and allow anything the phone asks. Both should then show under "What my phone has sent" below. "Back home" says it did not count, because it was under 20 minutes.</li>
+              <li><b>Test it now, at home:</b> run each one by hand, leaving first, and allow anything the phone asks. Both should then show under "What my phone has sent" below. They say they did not count, because it was under 20 minutes. That is right for a test.</li>
             </ol>
           </details>
           <div id="autoLogBox" hidden style="margin-top:.6rem"><b>What my phone has sent</b>
-            <p class="small">Only I see this. "Back home" counts only 20 minutes or more after "left home".</p>
+            <p class="small">Only I see this. "Left home" counts after 20 minutes, from the time I left. If my phone says "back home" sooner, neither one counts.</p>
             <ol class="steps" id="autoLog"></ol></div>
         </div>
       </div>
@@ -434,9 +441,6 @@
           <p class="small">Only you see this. Until the app is opened up, an email to any other address is skipped. Leave it empty and no email goes to anyone.</p>
         </div>
       </div>
-
-      <button class="save" id="save" type="button">Save</button>
-      <p class="saved" id="saved" role="status"></p>
 
       <div id="groupSets" hidden>
         <p class="start" id="groupSetsHead">My groups</p>
@@ -493,7 +497,11 @@
   <p class="msg" id="siMsg" role="alert"></p>
   <p class="hint">First time? Make up a few words you will remember, like <b>maple river 42</b>. They become yours.<br>You only do this once on each phone. Lost your words? Ask the person who added you.</p>
 </main>
+<div class="savebar" id="saveBar" hidden>
+  <p class="saved" id="saved" role="status"></p>
+  <div class="row" id="saveBtns"><button class="save" id="save" type="button">Save</button><button class="ghost" id="cancel" type="button">Cancel</button></div>
+</div>
 
-<script src="app.js?v=night3"></script>
+<script src="app.js?v=bar1"></script>
 </body>
 </html>

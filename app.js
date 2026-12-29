@@ -278,7 +278,7 @@
     if (sameAs('autoLog', log)) return;
     list.textContent = '';
     log.forEach(function (x) {
-      list.appendChild(el('li', '', (x.kind === 'left' ? 'Left home ' : x.kind === 'back' ? 'Back home ' : 'Checked in ') + dayTime(x.at) + (x.ok ? '' : ' (did not count)')));
+      list.appendChild(el('li', '', (x.kind === 'left' ? 'Left home ' : x.kind === 'back' ? 'Back home ' : 'Checked in ') + dayTime(x.at) + (x.wait ? ' (counts after 20 minutes, unless I am back)' : x.ok ? '' : ' (did not count)')));
     });
   }
   function newLink() {
@@ -433,7 +433,16 @@
       : !any ? 'None of the switched-on steps can happen yet, so nothing happens if I miss a check-in.'
       : last ? 'From my last check-in (' + sayWhen(base) + '), if there is not another:' : 'If I tapped Doing OK right now and then not again:';
   }
-  function changed() { dirty = true; $('saved').textContent = ''; $('awayRow').hidden = !$('away').checked; drawPrivate(); drawPlan(); }
+  // Save and Cancel sit in a bar fixed to the bottom of the screen, only while there is something to save (Dave, 12/28).
+  var barTimer = null;
+  function saveBar(mode) {   // 'edit', 'busy', 'done' or '' (hidden)
+    clearTimeout(barTimer);
+    $('saveBar').hidden = !mode; $('saveBtns').hidden = mode !== 'edit';
+    document.body.classList.toggle('saving', !!mode);
+    if (mode === 'done') barTimer = setTimeout(function () { saveBar(''); }, 1800);
+  }
+  $('cancel').addEventListener('click', function () { dirty = false; saveBar(''); if (state) { fillSettings(state.me); drawPlan(); } });
+  function changed() { dirty = true; $('saved').textContent = ''; saveBar('edit'); $('awayRow').hidden = !$('away').checked; drawPrivate(); drawPlan(); }
   ['em', 'fam', 'h0', 'h2', 'h3', 'h4', 'h5', 'away', 'back', 'testTo', 'nudgesOff', 'priv', 'until', 'sayWhere', 'night4', 'night5'].forEach(function (id) { $(id).addEventListener('input', changed); $(id).addEventListener('change', changed); });
   for (var t = 1; t <= 5; t++) box(t).addEventListener('change', changed);
   function note(id, text, bad) { var n = $(id); n.textContent = text || ''; n.classList.toggle('bad', !!bad); }
@@ -442,10 +451,10 @@
     var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
     var body = { action: 'settings', email: $('em').value.trim(), settings: readSettingsForm(), tz: tz };
     if (state && state.me.admin) body.test_mail_to = $('testTo').value;
-    note('saved', 'Saving\u2026');
+    note('saved', 'Saving\u2026'); saveBar('busy');
     dirty = false;
-    go(body, function () { note('saved', 'Saved.'); }, function (why) {
-      dirty = true;
+    go(body, function () { if (!dirty) { note('saved', 'Saved.'); saveBar('done'); } }, function (why) {
+      dirty = true; saveBar('edit');
       note('saved', why === 'email' ? 'Please check your email address. You need one: it is what you sign in with.'
         : why === 'taken' ? 'Someone else already uses that email address.'
         : why === 'family' ? 'Check the family addresses: up to five, with a comma or a space between them.' : 'That did not save. Please try again.', true);
@@ -651,7 +660,7 @@
   }
   $('siGo').addEventListener('click', signin);
   $('siCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') signin(); });
-  $('out').addEventListener('click', function () { setPass(''); setGroup(0); run = null; waiting = []; state = null; dirty = false; helpFailed = false; showSignin(true); });
+  $('out').addEventListener('click', function () { setPass(''); setGroup(0); run = null; waiting = []; state = null; dirty = false; saveBar(''); helpFailed = false; showSignin(true); });
 
   // Keep the page fresh while it is open
   function refresh() { if (getPass() && !run && !armed && document.visibilityState === 'visible') go({ action: 'state' }); }
