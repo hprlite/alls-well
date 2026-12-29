@@ -271,7 +271,7 @@
     if (!a || !a.ok) return;
     if (!a.on) autoLink = '';
     $('autoNew').textContent = a.on ? 'Make a new link' : 'Make my link';
-    $('autoOff').hidden = !a.on; $('autoLinks').hidden = !autoLink;
+    $('autoOff').hidden = !a.on; $('autoLinks').hidden = !autoLink; drawFind(a);
     $('autoState').textContent = autoLink ? 'Copy both now: they are shown only this once. Anyone who has them can check me in, so keep them to myself.'
       : a.on ? 'My link is on. It is shown only when it is made. Making a new one stops the old one.' : 'Off. Make my link, then set up my phone with it.';
     ['left', 'back'].forEach(function (w) { $(w + 'Link').value = autoLink ? API + '?k=' + autoLink + '&say=' + w : ''; });
@@ -280,6 +280,27 @@
     list.textContent = '';
     log.forEach(function (x) {
       list.appendChild(el('li', '', (x.kind === 'left' ? 'Left home ' : x.kind === 'back' ? 'Back home ' : 'Checked in ') + dayTime(x.at) + (x.wait ? ' (counts after 20 minutes, unless I am back)' : x.ok ? '' : ' (did not count)')));
+    });
+  }
+  // The text that finds me on Need help. The phone does the work; this shows the link, who may text, and every ask.
+  function drawFind(a) {
+    $('findBox').hidden = false;
+    var who = a.finders || [];
+    $('findWho').textContent = who.length ? 'Who it should answer: ' + who.join(', ') + '. If that changes, I change it in my phone\u2019s automation too.' : 'Nobody in my groups can use it yet: it is for organizers.';
+    $('findLinks').hidden = !autoLink;
+    $('findLink').value = autoLink ? API + '?k=' + autoLink + '&say=here' : '';
+    $('findState').textContent = autoLink ? 'Copy this now: it is shown only this once.' : a.on
+      ? 'It uses my link. If my phone already checks me in when I leave home, copy the link from that automation and change its last word, left, to here. Otherwise tap Make a new link, above.'
+      : 'First tap Make my link, above. The Find me link then shows here.';
+    $('findTest').hidden = !a.on;
+    $('findTest').textContent = a.testing ? 'Testing now. Tap for 10 more minutes' : 'Test it now (10 minutes)';
+    var list = $('findLog'), asks = a.asks || [];
+    $('findLogBox').hidden = !asks.length;
+    if (sameAs('findLog', asks)) return;
+    list.textContent = '';
+    asks.forEach(function (x) {
+      list.appendChild(el('li', '', dayTime(x.at) + ': ' + (x.how === 'no' ? 'told no, nothing was sent' : x.how === 'test'
+        ? (x.got ? 'the test worked. The spot arrived and was thrown away' : 'a test, but no spot came') : x.got ? 'I needed help, and it sent where I was' : 'I needed help, but no spot came')));
     });
   }
   function newLink() {
@@ -295,10 +316,14 @@
   $('autoOff').addEventListener('click', function () {
     go({ action: 'auto_off' }, function () { note('autoMsg', 'Automatic check-ins are off. My phone can no longer check me in by itself.'); }, function () { note('autoMsg', 'That did not work. Please try again.', true); });
   });
-  ['left', 'back'].forEach(function (w) {
+  $('findTest').addEventListener('click', function () {
+    go({ action: 'find_test' }, function () { note('findMsg', 'For 10 minutes my phone is told yes. The spot it sends is thrown away, and nobody is told. The result shows below.'); },
+      function () { note('findMsg', 'That did not work. Please try again.', true); });
+  });
+  ['left', 'back', 'find'].forEach(function (w) {
     $(w + 'Copy').addEventListener('click', function () {
-      var i = $(w + 'Link'), done = function () { note('autoMsg', 'Copied the \u201c' + (w === 'left' ? 'leaving' : 'coming') + ' home\u201d link.'); };
-      var byHand = function () { i.focus(); i.select(); note('autoMsg', 'Press and hold the link to copy it.'); };
+      var i = $(w + 'Link'), done = function () { note(w === 'find' ? 'findMsg' : 'autoMsg', 'Copied the \u201c' + (w === 'left' ? 'leaving home' : w === 'back' ? 'coming home' : 'Find me') + '\u201d link.'); };
+      var byHand = function () { i.focus(); i.select(); note(w === 'find' ? 'findMsg' : 'autoMsg', 'Press and hold the link to copy it.'); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(i.value).then(done, byHand); else byHand();
     });
   });
@@ -332,6 +357,9 @@
     $('placeMe').hidden = !me.help_since;
     if (!me.help_since) { if (placeWatch !== null) stopPlace(); note('placeMsg', ''); }
     else { $('placeGo').hidden = placeWatch !== null || !CAN_PLACE; if (placeOn()) startPlace(); }
+    var ask = me.help_since ? [] : others.filter(function (a) { return a.can_text; }).map(function (a) { return a.name; });
+    $('alertFind').hidden = !ask.length;
+    $('alertFind').textContent = ask.length ? 'To find ' + ask.join(' or ') + ': text \u201cWhere are you now?\u201d from your phone. Their phone answers here. Text again for a newer spot.' : '';
     var spots = me.help_since ? [] : others.filter(function (a) { return a.place && a.place.map; }), box = $('alertMap');
     if (sameAs('alertMap', spots.map(function (a) { return [a.name, a.place.map, a.place.at]; }))) return;
     box.textContent = '';

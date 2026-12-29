@@ -210,6 +210,7 @@
     border-radius:2rem;padding:.5rem 1.05rem;min-height:2.9rem;font-weight:700;font-size:.95rem}
   .tabs button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
   .tabs .dot{display:inline-block;width:.75rem;height:.75rem;border-radius:50%;background:var(--red);border:2px solid #fff;margin-left:.45rem;vertical-align:.02em}
+  .findnote{margin:.7rem 0 0;font-weight:600}
   .autolinks input{width:100%;font-size:.8rem;margin:.2rem 0 .3rem}
   .steps{padding-left:1.2rem;font-size:.9rem;margin:.4rem 0}
   .steps li{margin:.3rem 0}
@@ -245,6 +246,7 @@
   <div class="alert" id="alert" role="alert">
     <span id="alertText"></span>
     <div id="alertMap"></div>
+    <p id="alertFind" class="findnote" hidden></p>
     <div id="placeMe" hidden><button id="placeGo" type="button">Share where I am</button><p id="placeMsg" role="status"></p></div>
     <button id="alertBtn" type="button" hidden>I'm OK now, cancel the alert</button>
   </div>
@@ -426,6 +428,42 @@
         <label class="sw"><input type="checkbox" id="placeSet" aria-label="Share where I am on Need help"><span></span></label>
       </div>
 
+      <div class="line" id="findBox" style="display:block" hidden>
+        <b>Let a text find me, on Need help</b>
+        <p class="small">If I am marked as Need help and can't reach my phone, a few people can text it “Where are you now?” and it sends where it is to the app by itself, even locked. One text, one spot.</p>
+        <p class="small"><b>At any other time my phone sends nothing.</b> It asks the app first, and the app says no. Every ask is listed below.</p>
+        <p class="small" id="findWho"></p>
+        <p class="small" id="findState"></p>
+        <div class="autolinks" id="findLinks" hidden>
+          <label class="f" for="findLink">Find me</label>
+          <input id="findLink" type="text" readonly><button type="button" class="ghost" id="findCopy">Copy</button>
+        </div>
+        <details><summary>Set up an iPhone</summary>
+          <p class="small"><b>First, the shortcut.</b></p>
+          <ol class="steps">
+            <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, and name it <b>Find me</b>.</li>
+            <li>Add the action <b>Text</b> and paste the “Find me” link into it.</li>
+            <li>Add <b>Get Contents of URL</b>. Its URL is the <b>Text</b> above. Open its arrow and change <b>Method</b> to <b>POST</b>.</li>
+            <li>Add <b>Get Dictionary Value</b>. Get the <b>Value</b> for the key <b>share</b> in <b>Contents of URL</b>.</li>
+            <li>Add <b>If</b>, and make it say: If <b>Dictionary Value</b> <b>is</b> <b>yes</b>.</li>
+            <li>Inside the If, add <b>Get Current Location</b>.</li>
+            <li>Under it, still inside the If, add another <b>Get Contents of URL</b>, also <b>POST</b>. For its URL pick <b>Text</b>, type <b>&amp;lat=</b>, pick <b>Current Location</b>, type <b>&amp;lon=</b>, and pick <b>Current Location</b> again. Tap the first Current Location and choose <b>Latitude</b>. Tap the second and choose <b>Longitude</b>. No spaces anywhere.</li>
+          </ol>
+          <p class="small"><b>Then, what starts it.</b></p>
+          <ol class="steps">
+            <li>In Shortcuts, tap <b>Automation</b>, then <b>+</b>, and choose <b>Message</b>.</li>
+            <li>For <b>Sender</b>, pick each person named above from my contacts. Nobody else's text will work.</li>
+            <li>For <b>Message Contains</b>, type <b>are you now</b></li>
+            <li>Choose <b>Run Immediately</b>, tap Next, and pick <b>Find me</b>.</li>
+          </ol>
+        </details>
+        <p class="small" style="margin-top:.6rem"><b>Then test it.</b> Tap the button, then run Find me by hand once and allow everything the phone asks (Always Allow, where it offers that). Then lock the phone and have someone text it “Where are you now?”</p>
+        <button type="button" class="ghost" id="findTest">Test it now (10 minutes)</button>
+        <p class="saved" id="findMsg" role="status"></p>
+        <div id="findLogBox" hidden style="margin-top:.6rem"><b>When my phone was asked</b>
+          <p class="small">Only I see this.</p><ol class="steps" id="findLog"></ol></div>
+      </div>
+
       <div class="line" style="display:block">
         <label class="f" for="fam">Family to tell if I need help</label>
         <input id="fam" type="text" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="daughter@example.com, son@example.com">
@@ -515,6 +553,6 @@
   <div class="row" id="saveBtns"><button class="save" id="save" type="button">Save</button><button class="ghost" id="cancel" type="button">Cancel</button></div>
 </div>
 
-<script src="app.js?v=map1"></script>
+<script src="app.js?v=find1"></script>
 </body>
 </html>
