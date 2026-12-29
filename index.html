@@ -495,7 +495,12 @@
 
       <div id="groupSets" hidden>
         <p class="start" id="groupSetsHead">My groups</p>
-        <p class="small">These save as soon as I tap them.</p>
+        <p class="small">The switches save as soon as I tap them. A name needs its Save button.</p>
+        <div class="line" style="display:block;border-top:0">
+          <label class="f" for="mainName">My main name</label>
+          <div class="rename"><input id="mainName" type="text" maxlength="40" autocomplete="off" autocapitalize="words"><button type="button" class="ghost" id="mainNameGo">Save</button></div>
+          <p class="small">Used in any group below where I have not set another name, and in emails to my family.</p>
+        </div>
         <div id="groupSetList"></div>
         <p class="saved" id="groupSetMsg" role="status"></p>
       </div>
@@ -552,6 +557,6 @@
   <div class="row" id="saveBtns"><button class="save" id="save" type="button">Save</button><button class="ghost" id="cancel" type="button">Cancel</button></div>
 </div>
 
-<script src="app.js?v=names1"></script>
+<script src="app.js?v=names2"></script>
 </body>
 </html>

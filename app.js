@@ -185,9 +185,20 @@
     ['buzz4', 'Buzz me when friends are emailed', 'A buzz on my phone at the next step, when everyone is emailed about them.']
   ];
   var setBoxes = {};
+  var mainTyped = false;   // a refresh must not wipe a main name being typed
+  function saveMain() {
+    var v = $('mainName').value.trim(); if (!v) { note('groupSetMsg', 'Type a name first.', true); return; }
+    note('groupSetMsg', 'Saving\u2026');
+    go({ action: 'name_set', group: 0, new_name: v }, function () { mainTyped = false; note('groupSetMsg', 'Saved. My main name is ' + v + '.'); setTimeout(refresh, 300); },
+      function () { note('groupSetMsg', 'That did not save. Please try again.', true); });
+  }
+  $('mainName').addEventListener('input', function () { mainTyped = true; });
+  $('mainName').addEventListener('keydown', function (e) { if (e.key === 'Enter') saveMain(); });
+  $('mainNameGo').addEventListener('click', saveMain);
   function drawGroupSets(s) {
     $('groupSets').hidden = !s.groups.length;
     $('groupSetsHead').textContent = s.groups.length > 1 ? 'My groups' : 'My group';
+    if (document.activeElement !== $('mainName') && !mainTyped) $('mainName').value = s.me.main_name || '';
     var list = $('groupSetList');
     if (sameAs('groupSets', s.groups.map(function (g) { return [g.id, g.name, g.my_name]; }))) {
       // The same groups: only set the switches, and not while a tap on one is still on its way.
