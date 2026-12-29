@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="How's Everyone">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#f6f1e7">
 <style>
   :root{
@@ -98,12 +98,15 @@
   h2{font-size:.8rem;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);margin:1.8rem 0 .6rem}
   .people{display:flex;gap:.9rem;overflow-x:auto;padding:.2rem .1rem .5rem;scrollbar-width:none}
   .people::-webkit-scrollbar{display:none}
+  .alert .map{display:block;margin-top:.6rem;padding:.7rem .9rem;border-radius:.9rem;background:#fff;color:var(--red-deep);font-weight:700;text-decoration:underline}
+  #placeMe p{margin:.5rem 0 0;font-weight:400}
+  #placeMe p:empty{display:none}
   .p{flex:none;width:4.3rem;text-align:center;font-size:.8rem}
   .av{width:3.4rem;height:3.4rem;border-radius:50%;margin:0 auto .3rem;display:grid;place-items:center;
     font-weight:800;font-size:1.15rem;background:#ece5d5;color:#4b463a;border:3px solid #d5ccb8}
   .p.ok .av{border-color:var(--green);background:var(--green-wash);color:var(--green-deep)}
   .p b{display:block;font-size:.85rem}
-  .p i{font-style:normal;color:var(--soft)}
+  .p i{display:block;font-style:normal;color:var(--soft)}
 
   .say{margin-bottom:.9rem}
   .feed{list-style:none;margin:0;padding:0}
@@ -241,6 +244,8 @@
 <main class="wrap app">
   <div class="alert" id="alert" role="alert">
     <span id="alertText"></span>
+    <div id="alertMap"></div>
+    <div id="placeMe" hidden><button id="placeGo" type="button">Share where I am</button><p id="placeMsg" role="status"></p></div>
     <button id="alertBtn" type="button" hidden>I'm OK now, cancel the alert</button>
   </div>
 
@@ -315,6 +320,7 @@
           <button type="button" class="ghost" id="nudgeTest" hidden>Send a test nudge</button>
           <button type="button" class="ghost" id="nudgeOff" hidden>Turn off for this phone</button>
           <p class="small" id="nudgeMsg" role="status"></p>
+          <p class="small"><b>If I use Sleep, Do Not Disturb or another Focus,</b> it holds these back, even a friend's Need help. On an iPhone: Settings, Focus, pick the Focus, then Apps, and add How's Everyone. Do it for each Focus I use.</p>
         </div>
         <div class="when">as soon as the time above is up</div>
       </div>
@@ -413,6 +419,13 @@
         </div>
       </div>
 
+      <div class="line" id="placeLine">
+        <div><b>Share where I am on Need help</b>
+          <p class="small">For this phone. When I tap the red button, a map link goes to the others and to my family, just after the alert. It keeps up with me only while this app is open. At any other time nothing about where I am is sent or kept.</p>
+          <p class="small" id="placeSetMsg" role="status"></p></div>
+        <label class="sw"><input type="checkbox" id="placeSet" aria-label="Share where I am on Need help"><span></span></label>
+      </div>
+
       <div class="line" style="display:block">
         <label class="f" for="fam">Family to tell if I need help</label>
         <input id="fam" type="text" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="daughter@example.com, son@example.com">
@@ -502,6 +515,6 @@
   <div class="row" id="saveBtns"><button class="save" id="save" type="button">Save</button><button class="ghost" id="cancel" type="button">Cancel</button></div>
 </div>
 
-<script src="app.js?v=bar1"></script>
+<script src="app.js?v=map1"></script>
 </body>
 </html>

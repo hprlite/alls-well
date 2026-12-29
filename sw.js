@@ -72,7 +72,7 @@ function dayTime(iso) {
   return d.toLocaleDateString('en-US', { weekday: 'short' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
 }
 function show(line) {
-  var o = { body: line.body, tag: line.tag, icon: 'icon.svg' };
+  var o = { body: line.body, tag: line.tag, icon: 'icon-192.png' };
   // A Need help alert is made as hard to miss as a web app can: it stays until tapped and buzzes again
   // if one is already showing (where the phone allows; an iPhone ignores these). It cannot break
   // through Do Not Disturb or a silenced phone.

@@ -114,7 +114,7 @@
         : p.private ? (p.recent ? 'within ' : 'over ') + p.private + ' hours' : lastSeen(p.last_checkin)));
       // Private Check-Ins: only "within the last N hours". Otherwise an automatic check-in says so, and left or back if they chose that.
       if (p.private && !idle && !gone) d.title = p.recent ? 'Checked in within the last ' + p.private + ' hours' : 'Last checked in more than ' + p.private + ' hours ago';
-      if (p.by_phone && !p.help_since && !idle && !gone) d.appendChild(el('i', '', p.where === 'left' ? 'left home' : p.where === 'back' ? 'back home' : 'by phone'));
+      if (p.by_phone && !p.help_since && !idle && !gone) d.appendChild(el('i', '', p.where === 'left' ? 'left home' : p.where === 'back' ? 'back home' : 'automatic'));
       box.appendChild(d);
     });
 
@@ -151,6 +151,7 @@
       } else alertBox.classList.remove('on');
     }
 
+    drawPlace(me, others);
     if (!dirty) fillSettings(me);
     drawAuto(me);
     drawPlan();
@@ -300,6 +301,57 @@
       var byHand = function () { i.focus(); i.select(); note('autoMsg', 'Press and hold the link to copy it.'); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(i.value).then(done, byHand); else byHand();
     });
+  });
+
+  // ---- Where I am, on Need help ----
+  // The alert goes first and never waits for this. While I am marked Need help and the app is open, the phone's spot is sent, then
+  // again as I move, at most every 30 seconds. With the phone locked or the app closed, it stops: a web page can't do more.
+  var PLACE = 'checkin-place', placeWatch = null, placeSent = 0, placeAt = '', CAN_PLACE = 'geolocation' in navigator;
+  function placeOn() { try { return localStorage.getItem(PLACE) === 'on'; } catch (e) { return false; } }
+  function setPlace(on) { try { if (on) localStorage.setItem(PLACE, 'on'); else localStorage.removeItem(PLACE); } catch (e) {} }
+  function stopPlace() { if (placeWatch !== null) navigator.geolocation.clearWatch(placeWatch); placeWatch = null; placeSent = 0; placeAt = ''; }
+  function startPlace() {
+    if (placeWatch !== null || !CAN_PLACE) return;
+    note('placeMsg', 'Finding where you are\u2026');
+    placeWatch = navigator.geolocation.watchPosition(function (g) {
+      if (!state || !state.me.help_since || Date.now() - placeSent < 30000) return;
+      placeSent = Date.now();
+      ask({ action: 'where', lat: g.coords.latitude, lon: g.coords.longitude, acc: g.coords.accuracy }).then(function (r) {
+        if (!r.ok) { placeSent = 0; return; }
+        placeAt = new Date().toISOString(); placeSaid();
+      }).catch(function () { placeSent = 0; });
+    }, function (e) {
+      if (placeAt && e.code !== 1) return;    // it worked before and lost the signal for a moment
+      var no = e.code === 1; stopPlace(); $('placeGo').hidden = false;
+      note('placeMsg', no ? 'This phone said no to sharing where you are. Tell the others in a post, or call.' : 'This phone could not find where you are. Try again near a window or outside.', true);
+    }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 });
+    $('placeGo').hidden = true;
+  }
+  function placeSaid() { note('placeMsg', 'The others can see where you are (' + clock(new Date(placeAt)) + '). Keep this app open and it follows you.'); }
+  function drawPlace(me, others) {
+    $('placeMe').hidden = !me.help_since;
+    if (!me.help_since) { if (placeWatch !== null) stopPlace(); note('placeMsg', ''); }
+    else { $('placeGo').hidden = placeWatch !== null || !CAN_PLACE; if (placeOn()) startPlace(); }
+    var spots = me.help_since ? [] : others.filter(function (a) { return a.place && a.place.map; }), box = $('alertMap');
+    if (sameAs('alertMap', spots.map(function (a) { return [a.name, a.place.map, a.place.at]; }))) return;
+    box.textContent = '';
+    spots.forEach(function (a) {
+      var l = el('a', 'map', 'Map: where ' + a.name + '\u2019s phone was ' + dayTime(a.place.at));
+      l.href = a.place.map; l.target = '_blank'; l.rel = 'noopener'; box.appendChild(l);
+    });
+  }
+  $('placeGo').addEventListener('click', startPlace);
+  $('placeSet').checked = placeOn();
+  $('placeLine').hidden = !CAN_PLACE;
+  $('placeSet').addEventListener('change', function () {
+    if (!$('placeSet').checked) { setPlace(false); note('placeSetMsg', 'Off for this phone.'); return; }
+    note('placeSetMsg', 'Asking this phone\u2026');
+    navigator.geolocation.getCurrentPosition(function (g) {
+      setPlace(true); note('placeSetMsg', 'On for this phone. It found itself, give or take ' + Math.max(10, Math.round(g.coords.accuracy * 3.281 / 10) * 10) + ' feet. Nothing was sent.');
+    }, function (e) {
+      $('placeSet').checked = false; setPlace(false);
+      note('placeSetMsg', e.code === 1 ? 'This phone said no. To change that, open the phone\u2019s Settings, then Privacy, then Location Services.' : 'This phone could not find itself just now. Please try again.', true);
+    }, { enableHighAccuracy: true, timeout: 20000 });
   });
 
   // ---- Step 1, the phone nudge: on or off for this phone ----
@@ -660,7 +712,7 @@
   }
   $('siGo').addEventListener('click', signin);
   $('siCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') signin(); });
-  $('out').addEventListener('click', function () { setPass(''); setGroup(0); run = null; waiting = []; state = null; dirty = false; saveBar(''); helpFailed = false; showSignin(true); });
+  $('out').addEventListener('click', function () { setPass(''); setGroup(0); run = null; waiting = []; state = null; dirty = false; saveBar(''); stopPlace(); helpFailed = false; showSignin(true); });
 
   // Keep the page fresh while it is open
   function refresh() { if (getPass() && !run && !armed && document.visibilityState === 'visible') go({ action: 'state' }); }
