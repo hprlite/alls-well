@@ -509,11 +509,11 @@
       <div id="peopleList"></div>
       <p class="start">Add someone</p>
       <div class="addcol">
-        <input id="addName" type="text" maxlength="40" placeholder="First name" aria-label="First name to add" autocomplete="off" autocapitalize="words">
+        <input id="addName" type="text" maxlength="40" placeholder="What this group calls them" aria-label="What this group calls them" autocomplete="off" autocapitalize="words">
         <input id="addEmail" type="email" maxlength="120" placeholder="Their email address" aria-label="Email address to add" autocomplete="off" autocapitalize="none" spellcheck="false">
         <button id="addGo" type="button">Add to this group</button>
       </div>
-      <p class="small">Nothing is sent to them. They sign in with that address and make up their own sign-in words the first time, so add someone just before they do.</p>
+      <p class="small">The name is only for this group: the same person can go by another name in another group. Nothing is sent to them. They sign in with that address and make up their own sign-in words the first time, so add someone just before they do.</p>
       <p class="saved" id="peopleMsg" role="status"></p>
     </div>
   </details>
@@ -526,10 +526,9 @@
       <p class="start">Start a group</p>
       <div class="addcol">
         <input id="newGroup" type="text" maxlength="40" placeholder="Name of the group" aria-label="Name of the new group" autocomplete="off" autocapitalize="words">
-        <input id="orgName" type="text" maxlength="40" placeholder="Its organizer's first name" aria-label="First name of the organizer" autocomplete="off" autocapitalize="words">
-        <input id="orgEmail" type="email" maxlength="120" placeholder="The organizer's email address" aria-label="Email address of the organizer" autocomplete="off" autocapitalize="none" spellcheck="false">
         <button id="groupGo" type="button">Start this group</button>
       </div>
+      <p class="small">You are its organizer. Add people next, and make one of them an organizer whenever you like.</p>
       <p class="saved" id="groupMsg" role="status"></p>
     </div>
   </details>
@@ -553,6 +552,6 @@
   <div class="row" id="saveBtns"><button class="save" id="save" type="button">Save</button><button class="ghost" id="cancel" type="button">Cancel</button></div>
 </div>
 
-<script src="app.js?v=find1"></script>
+<script src="app.js?v=names1"></script>
 </body>
 </html>

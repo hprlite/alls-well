@@ -189,7 +189,7 @@
     $('groupSets').hidden = !s.groups.length;
     $('groupSetsHead').textContent = s.groups.length > 1 ? 'My groups' : 'My group';
     var list = $('groupSetList');
-    if (sameAs('groupSets', s.groups.map(function (g) { return [g.id, g.name]; }))) {
+    if (sameAs('groupSets', s.groups.map(function (g) { return [g.id, g.name, g.my_name]; }))) {
       // The same groups: only set the switches, and not while a tap on one is still on its way.
       if (!waiting.some(function (w) { return w.args[0].action === 'group_set'; })) s.groups.forEach(function (g) { SWITCHES.forEach(function (w) { setBoxes[g.id][w[0]].checked = !!g[w[0]]; }); });
       return;
@@ -198,6 +198,17 @@
     s.groups.forEach(function (g) {
       var card = el('div', 'gset'), boxes = setBoxes[g.id] = {};
       card.appendChild(el('h3', '', g.name));
+      var nl = el('div', 'line'), nb = el('button', 'ghost', 'Save'), ni = el('input'), nr = el('div', 'rename'), nw = el('div');
+      nl.style.display = 'block'; nw.appendChild(el('b', '', 'My name in this group')); nl.appendChild(nw);
+      ni.type = 'text'; ni.maxLength = 40; ni.value = g.my_name || ''; ni.autocomplete = 'off'; ni.setAttribute('aria-label', 'My name in ' + g.name); nb.type = 'button';
+      var saveName = function () {
+        var v = ni.value.trim(); if (!v) { note('groupSetMsg', 'Type a name first.', true); return; }
+        note('groupSetMsg', 'Saving\u2026');
+        go({ action: 'name_set', group: g.id, new_name: v }, function () { note('groupSetMsg', 'Saved. ' + g.name + ' now sees me as ' + v + '.'); setTimeout(refresh, 300); },
+          function () { note('groupSetMsg', 'That did not save. Please try again.', true); });
+      };
+      nb.addEventListener('click', saveName); ni.addEventListener('keydown', function (e) { if (e.key === 'Enter') saveName(); });
+      nr.appendChild(ni); nr.appendChild(nb); nl.appendChild(nr); card.appendChild(nl);
       SWITCHES.forEach(function (w) {
         var line = el('div', 'line'), words = el('div'), lab = el('label', 'sw'), i = el('input');
         words.appendChild(el('b', '', w[1])); words.appendChild(el('p', 'small', w[2]));
@@ -546,10 +557,13 @@
   function drawPeople(s) {
     var here = groupHere(s), show = !!(here && here.organizer), boxEl = $('peopleBox'); boxEl.hidden = !show;
     if (!show) return;
-    if (sameAs('people', [here, s.people, sure])) return;
+    if (naming && naming.group !== here.id) naming = null;
+    if (naming && $('nameIn') && $('nameIn').isConnected) return;   // a refresh must not wipe a name being typed
+    if (sameAs('people', [here, s.people, sure, naming])) return;
     $('peopleHead').textContent = 'People in ' + here.name;
     var list = $('peopleList'); list.textContent = '';
     s.people.forEach(function (p) {
+      if (naming && naming.id === p.id) { list.appendChild(nameRow(here, p)); $('nameIn').focus(); return; }
       var row = el('div', 'person'), who = el('div', '', p.me ? p.name + ' (you)' : p.name), btns = el('div', 'btns');
       if (p.email) who.appendChild(el('span', '', p.email));
       var bits = [p.locked ? 'locked out' : p.signed_in ? 'signed in' : "added, hasn't signed in yet"];
@@ -560,6 +574,11 @@
       if (p.away) bits.push('away');
       who.appendChild(el('span', '', bits.join(' \u00b7 ')));
       row.appendChild(who);
+      if (p.id > 0) {
+        var ren = el('button', 'ghost', 'Rename'); ren.type = 'button';
+        ren.addEventListener('click', function () { note('peopleMsg', ''); closeName({ id: p.id, group: here.id }); });
+        btns.appendChild(ren);
+      }
       if (!p.me && p.id > 0) {
         if (p.signed_in || p.locked) btns.appendChild(twoTap('reset' + p.id, 'Reset sign-in words', { action: 'people_reset', id: p.id }, 'peopleMsg', p.name + ' can now sign in with new words.'));
         btns.appendChild(twoTap('org' + p.id, p.organizer ? 'Stop as organizer' : 'Make organizer', { action: 'people_organizer', id: p.id, organizer: !p.organizer }, 'peopleMsg',
@@ -568,6 +587,22 @@
       }
       row.appendChild(btns); list.appendChild(row);
     });
+  }
+  // What this group calls someone: only here, never in their other groups.
+  var naming = null;
+  function closeName(next) { naming = next || null; $('peopleList').textContent = ''; drawn.people = ''; if (state) drawPeople(state); }
+  function nameRow(here, p) {
+    var row = el('div', 'person'), f = el('div', 'rename'), i = el('input'), b = el('button', 'ghost', 'Save'), c = el('button', 'ghost', 'Cancel');
+    i.id = 'nameIn'; i.type = 'text'; i.maxLength = 40; i.value = p.name; b.type = c.type = 'button';
+    i.setAttribute('aria-label', 'What ' + here.name + ' calls ' + p.name);
+    var save = function () {
+      var v = i.value.trim(); if (!v) return;
+      go({ action: 'name_set', group: here.id, id: p.id, new_name: v }, function () { closeName(); note('peopleMsg', p.name + ' is now ' + v + ' in ' + here.name + '.'); },
+        function () { note('peopleMsg', 'That did not work. Please try again.', true); });
+    };
+    b.addEventListener('click', save); c.addEventListener('click', function () { closeName(); });
+    i.addEventListener('keydown', function (e) { if (e.key === 'Enter') save(); if (e.key === 'Escape') closeName(); });
+    f.appendChild(i); f.appendChild(b); f.appendChild(c); row.appendChild(f); return row;
   }
   function redraw() { if (state) { drawPeople(state); drawGroups(state); } }
   function twoTap(key, label, body, msgId, done) {
@@ -627,17 +662,24 @@
   }
   function closeRename() { renaming = 0; $('groupList').textContent = ''; drawn.groups = ''; if (state) drawGroups(state); }
   function startGroup() {
-    var g = $('newGroup').value.trim(), name = $('orgName').value.trim(), email = $('orgEmail').value.trim();
-    if (!g || !name || !email) { note('groupMsg', 'Fill in all three.', true); return; }
+    var g = $('newGroup').value.trim();
+    if (!g) { note('groupMsg', 'Give the group a name.', true); return; }
     note('groupMsg', '');
-    go({ action: 'group_start', group_name: g, new_name: name, email: email }, function () {
-      $('newGroup').value = ''; $('orgName').value = ''; $('orgEmail').value = '';
-      note('groupMsg', g + ' was started, with ' + name + ' (' + email + ') as its organizer.');
-      setTimeout(function () { go({ action: 'state' }); }, 1500);
-    }, function (why) { note('groupMsg', why === 'email' ? 'That email address does not look right.' : 'That did not work. Please try again.', true); });
+    var had = state.groups.map(function (x) { return x.id; });
+    go({ action: 'group_start', group_name: g }, function () {
+      $('newGroup').value = '';
+      note('groupMsg', g + ' was started, and you are its organizer.');
+      // Then show it, so the People box above is the new group's, not the last one's.
+      setTimeout(function () {
+        go({ action: 'state' }, function (r) {
+          var top = Math.max.apply(null, r.groups.map(function (x) { return x.id; }));
+          if (r.groups.some(function (x) { return x.id === top; }) && had.indexOf(top) < 0) setTimeout(function () { showGroup(top); }, 0);   // after this answer is done with
+        });
+      }, 1500);
+    }, function () { note('groupMsg', 'That did not work. Please try again.', true); });
   }
   $('groupGo').addEventListener('click', startGroup);
-  $('orgEmail').addEventListener('keydown', function (e) { if (e.key === 'Enter') startGroup(); });
+  $('newGroup').addEventListener('keydown', function (e) { if (e.key === 'Enter') startGroup(); });
   $('standbyGo').addEventListener('click', function () { $('set').open = true; $('t1').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('addGo').addEventListener('click', addPerson);
   $('addEmail').addEventListener('keydown', function (e) { if (e.key === 'Enter') addPerson(); });
@@ -671,7 +713,7 @@
       if (run !== mine) return;
       if (r.ok) {
         // A switch for a group that is not on the screen: take what is mine from the answer and keep showing this group.
-        if (body.action === 'group_set' && state && r.group !== state.group) r = Object.assign({}, r, { group: state.group, people: state.people, posts: state.posts });
+        if ((body.action === 'group_set' || body.action === 'name_set') && state && r.group !== state.group) r = Object.assign({}, r, { group: state.group, people: state.people, posts: state.posts });
         showSignin(false); render(r, body.action === 'checkin'); if (after) after(r);
       } else if (r.error === 'signin') { waiting = []; setPass(''); showSignin(true); }
       else if (failed) failed(r.error);
